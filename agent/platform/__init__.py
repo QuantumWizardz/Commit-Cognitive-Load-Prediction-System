@@ -6,14 +6,17 @@ agent/platform — operating-system specific code.
     from agent.platform import system
     system.notify("Commit", "Hello")
 
-macOS is supported now; Windows (windows.py) comes in Phase 4.
+macOS uses macos.py; Windows (Phase 4) uses windows.py. Both offer the same functions and the
+same flags (SUPPORTS_DND_CONTROL, NEEDS_PERMISSION_SETUP, KEYCHAIN_NAME). Other systems are not supported.
 """
 
 import sys
 
 if sys.platform == "darwin":
     from agent.platform import macos as system
+elif sys.platform == "win32":
+    from agent.platform import windows as system
 else:
-    raise RuntimeError("Commit currently supports macOS only. Windows support arrives in Phase 4.")
+    raise RuntimeError("Commit supports macOS and Windows only.")
 
 __all__ = ["system"]

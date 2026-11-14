@@ -41,3 +41,10 @@ uvicorn==0.54.0          # runs the FastAPI app inside the agent process
 requests==2.34.2         # talks to Ollama / the user's OpenAI-compatible API
 reportlab==5.1.0         # weekly report PDF
 httpx==0.28.1            # only for tests (FastAPI's TestClient)
+
+# --- Phase 4: Windows (installed only on Windows) ---
+pywin32==312; sys_platform == "win32"      # frontmost window → its process, program names (win32gui, win32process, win32api)
+psutil==7.2.2; sys_platform == "win32"     # process id → .exe path
+pystray==0.19.5; sys_platform == "win32"   # tray icon (the menu bar's Windows equivalent)
+Pillow==13.0.0; sys_platform == "win32"    # draws the tray icon image (pystray needs it)
+winotify==1.1.0; sys_platform == "win32"   # toast notifications

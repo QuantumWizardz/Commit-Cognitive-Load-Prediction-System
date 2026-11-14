@@ -15,6 +15,11 @@ Functions:
     open_url(url)                  open a web page or a System Settings pane
     open_privacy_settings(pane)    open Privacy & Security at a given pane
 
+Flags read by the rest of the agent (windows.py has the same ones):
+    SUPPORTS_DND_CONTROL    True: Commit switches Do Not Disturb itself with the two Shortcuts.
+    NEEDS_PERMISSION_SETUP  True: onboarding guides the user to Accessibility and Input Monitoring.
+    KEYCHAIN_NAME           where keyring keeps the API key on this OS (shown to the user).
+
 Errors never crash the agent: functions log the problem and return a "nothing happened" value.
 """
 
@@ -24,6 +29,10 @@ import logging
 import subprocess
 
 log = logging.getLogger(__name__)
+
+SUPPORTS_DND_CONTROL = True
+NEEDS_PERMISSION_SETUP = True
+KEYCHAIN_NAME = "macOS Keychain"
 
 DIALOG_TITLE = "Commit"
 
