@@ -1,7 +1,8 @@
 """
 tests/conftest.py — shared test helpers.
 
-FakeSystem replaces agent.platform.macos in tests: no real dialogs, notifications or Shortcuts.
+FakeSystem replaces the platform module (agent.platform.macos / windows) in tests:
+no real dialogs, notifications or Shortcuts.
 """
 
 import pytest
@@ -11,11 +12,18 @@ from agent.storage import Storage
 
 
 class FakeSystem:
-    """Records what the agent asked the OS to do and returns scripted answers."""
+    """
+    Records what the agent asked the OS to do and returns scripted answers.
+    By default it behaves like macOS; FakeSystem(windows=True) has the Windows flags
+    (no DND control, no permission setup).
+    """
 
-    def __init__(self, answers=None, shortcuts_work=True):
+    def __init__(self, answers=None, shortcuts_work=True, windows=False):
         self.answers = list(answers or [])    # answers returned by ask()/choose(), in order
         self.shortcuts_work = shortcuts_work
+        self.SUPPORTS_DND_CONTROL = not windows
+        self.NEEDS_PERMISSION_SETUP = not windows
+        self.KEYCHAIN_NAME = "Windows Credential Manager" if windows else "macOS Keychain"
         self.notifications = []
         self.questions = []
         self.shortcuts_run = []
@@ -46,6 +54,9 @@ class FakeSystem:
 
     def open_privacy_settings(self, pane):
         self.opened.append(pane)
+
+    def open_dnd_settings(self):
+        self.opened.append("dnd_settings")
 
     def get_frontmost_app(self):
         return "Code"

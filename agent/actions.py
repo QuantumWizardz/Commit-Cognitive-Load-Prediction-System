@@ -5,6 +5,8 @@ agent/actions.py — things the agent DOES: Do Not Disturb, alert dialogs, break
 Three parts:
   DndController  turns DND on/off by running the user's two macOS Shortcuts, and turns it
                  off again after dnd.duration_minutes (also after an app restart).
+                 Where the OS has no way for apps to switch DND (Windows: system.SUPPORTS_DND_CONTROL
+                 is False), it asks the user to switch it on and reminds them when the time is up.
   AlertWorker    runs one dialog flow at a time on its own thread, so the minute loop never
                  waits for the user, and two alerts are never shown at once.
   AlertFlows     the actual DND question, break suggestion and check-in, each followed by feedback.
@@ -39,9 +41,20 @@ BREAK_CHOICES = {
 DND_BUTTONS = {"Not now": "not_now", "Always do this automatically": "auto", "Yes": "yes"}
 NO_ANSWER = "no_answer"
 
+# Manual Do Not Disturb (Windows). The "turn on" message is a notification: DND is still off then.
+# The reminder is a dialog, because Windows hides notifications while DND is on.
+MANUAL_DND_ON_TEXT = ("Please turn on Do Not Disturb for {minutes} minutes. Commit can't switch it on by itself "
+                      "on this computer, so the Notifications settings are opening now.")
+MANUAL_DND_OFF_TEXT = ("Your {minutes} minutes of Do Not Disturb are over. If you turned it on, you can turn it "
+                       "off again now.")
+OPEN_SETTINGS_BUTTON = "Open settings"
+
 
 class DndController:
-    """Switches macOS Do Not Disturb with the "Commit Focus On/Off" Shortcuts."""
+    """
+    Switches macOS Do Not Disturb with the "Commit Focus On/Off" Shortcuts.
+    On Windows (no DND control) it asks the user to switch DND on and off themselves.
+    """
 
     def __init__(self, system, storage, config):
         self.system = system
@@ -66,15 +79,38 @@ class DndController:
         """
         Turn DND on for dnd.duration_minutes and schedule turning it off.
 
-        Out: True if the Shortcut ran.
+        Out: True if Commit switched DND on itself (the Shortcut ran). False if it failed, or if
+             the OS does not let Commit do it — then the user is asked to switch it on, and is
+             reminded when the time is up.
         """
-        if not self.system.run_shortcut(self.config.get("dnd.shortcut_on")):
-            self.show_setup_help()
-            return False
+        if self.system.SUPPORTS_DND_CONTROL:
+            if not self.system.run_shortcut(self.config.get("dnd.shortcut_on")):
+                self.show_setup_help()
+                return False
+        else:
+            self.ask_user_to_turn_on()
         duration_seconds = self.config.get("dnd.duration_minutes") * SECONDS_PER_MINUTE
         self.storage.set_setting(DND_UNTIL_KEY, time.time() + duration_seconds)
         self.schedule_off(duration_seconds)
-        return True
+        return self.system.SUPPORTS_DND_CONTROL
+
+    def ask_user_to_turn_on(self) -> None:
+        """Manual DND (Windows): tell the user to switch DND on and open the settings page that has the switch."""
+        minutes = self.config.get("dnd.duration_minutes")
+        self.system.notify("Commit", MANUAL_DND_ON_TEXT.format(minutes=minutes))
+        self.system.open_dnd_settings()
+
+    def remind_user_to_turn_off(self) -> None:
+        """Manual DND (Windows): the DND time is over; offer to open the settings page again."""
+        minutes = self.config.get("dnd.duration_minutes")
+        answer = self.system.ask(
+            MANUAL_DND_OFF_TEXT.format(minutes=minutes),
+            ["OK", OPEN_SETTINGS_BUTTON],
+            default_button=OPEN_SETTINGS_BUTTON,
+            timeout_seconds=self.config.get("dialogs.timeout_seconds"),
+        )
+        if answer == OPEN_SETTINGS_BUTTON:
+            self.system.open_dnd_settings()
 
     def schedule_off(self, seconds: float) -> None:
         """Turn DND off after `seconds` (replaces any earlier timer)."""
@@ -85,13 +121,20 @@ class DndController:
         self.off_timer.start()
 
     def turn_off(self, announce: bool = True) -> None:
-        """Turn DND off (only if we turned it on) and tell the user."""
+        """
+        Turn DND off (only if we turned it on) and tell the user.
+        Manual DND (Windows): remind the user instead (only when announce is True; not when quitting).
+        """
         if self.storage.get_setting(DND_UNTIL_KEY) is None:
             return
         self.storage.delete_setting(DND_UNTIL_KEY)
         if self.off_timer is not None:
             self.off_timer.cancel()
             self.off_timer = None
+        if not self.system.SUPPORTS_DND_CONTROL:
+            if announce:
+                self.remind_user_to_turn_off()
+            return
         if self.system.run_shortcut(self.config.get("dnd.shortcut_off")):
             if announce:
                 self.system.notify("Commit", "Do Not Disturb is off again.")

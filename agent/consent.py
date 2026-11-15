@@ -9,6 +9,10 @@ Uses simple native dialogs (allowed by README 8.1). Steps:
   5. "Urgent = your allowlist" explanation.
   6. Calibration starts (Learning your normal pattern…).
 
+On Windows (Phase 4) steps 3–5 are replaced by one screen: Windows needs no permissions
+(system.NEEDS_PERMISSION_SETUP is False) and Commit cannot switch Do Not Disturb itself
+(system.SUPPORTS_DND_CONTROL is False), so it explains how to switch it on by hand.
+
 The consent choices, the consent version and the date are saved in the settings table.
 They can be changed later from the menu (Settings → Consent choices…).
 """
@@ -69,6 +73,14 @@ ALLOWLIST_TEXT = (
     "Urgent notifications\n\n"
     "When Do Not Disturb is on, only people and apps on YOUR allowlist can still notify you. Choose them in "
     "System Settings → Focus → Do Not Disturb → Allowed People / Allowed Apps. Commit never reads your messages."
+)
+MANUAL_DND_TEXT = (
+    "Do Not Disturb\n\n"
+    "On this computer Commit cannot switch Do Not Disturb on by itself. When it suggests Do Not Disturb, "
+    "it opens Settings → System → Notifications for you: turn on \"Do not disturb\" there. Commit reminds "
+    "you when the time is up.\n\n"
+    "Urgent notifications: apps and people you add under \"Set priority notifications\" on that page can "
+    "still reach you. Commit never reads your messages."
 )
 CALIBRATION_TEXT = "Learning your normal pattern… Work as usual. Commit starts helping after 15 active minutes."
 
@@ -152,6 +164,27 @@ def shortcuts_step(system, config, timeout_seconds: int) -> None:
             return
 
 
+def manual_dnd_step(system, timeout_seconds: int) -> None:
+    """Explain manual Do Not Disturb (Windows) and let the user open the settings page until they press Continue."""
+    while True:
+        answer = system.ask(MANUAL_DND_TEXT, ["Open settings", "Continue"], default_button="Continue", timeout_seconds=timeout_seconds)
+        if answer == "Open settings":
+            system.open_dnd_settings()
+        else:
+            return
+
+
+def dnd_setup(system, config, timeout_seconds: int) -> None:
+    """
+    The "Do Not Disturb setup…" menu item: the Shortcuts setup on macOS, the manual
+    explanation where Commit cannot switch DND itself (Windows).
+    """
+    if system.SUPPORTS_DND_CONTROL:
+        shortcuts_step(system, config, timeout_seconds)
+    else:
+        manual_dnd_step(system, timeout_seconds)
+
+
 def run_onboarding(system, storage, config) -> bool:
     """
     The whole first-launch flow.
@@ -167,9 +200,13 @@ def run_onboarding(system, storage, config) -> bool:
         system.notify("Commit", "Commit needs permission to count activity to work. Nothing was saved.")
         return False
     save_consent(storage, choices)
-    permissions_step(system, timeout_seconds)
-    shortcuts_step(system, config, timeout_seconds)
-    system.ask(ALLOWLIST_TEXT, ["OK"], timeout_seconds=timeout_seconds)
+    if system.NEEDS_PERMISSION_SETUP:
+        permissions_step(system, timeout_seconds)
+    if system.SUPPORTS_DND_CONTROL:
+        shortcuts_step(system, config, timeout_seconds)
+        system.ask(ALLOWLIST_TEXT, ["OK"], timeout_seconds=timeout_seconds)
+    else:
+        manual_dnd_step(system, timeout_seconds)
     storage.set_setting(ONBOARDING_KEY, True)
     system.notify("Commit", CALIBRATION_TEXT)
     return True
