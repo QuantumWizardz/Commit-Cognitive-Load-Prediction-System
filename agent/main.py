@@ -7,7 +7,8 @@ What it does:
   3. runs the first-launch consent/setup flow if needed;
   4. starts the input logger, app tracker, minute loop, and the local server for the
      Chrome extension (all on background threads);
-  5. shows the menu-bar icon (this must run on the main thread and keeps the app alive).
+  5. shows the menu-bar icon on macOS or the tray icon on Windows (this must run on the main
+     thread and keeps the app alive).
 
 The CommitAgent class also implements the menu actions: pause, resume, delete all data, quit.
 """
@@ -49,7 +50,7 @@ DELETE_DELAY_SECONDS = 0.5       # lets the dashboard receive its answer before 
 
 
 def log_folder() -> Path:
-    """Folder for the debug log, e.g. ~/Library/Logs/Commit."""
+    """Folder for the debug log, e.g. ~/Library/Logs/Commit (macOS) or %LOCALAPPDATA%/Commit/Commit/Logs (Windows)."""
     return Path(platformdirs.user_log_dir(APP_NAME))
 
 
@@ -57,7 +58,9 @@ def setup_logging() -> None:
     """Write INFO messages to a small rotating log file and to the terminal."""
     folder = log_folder()
     folder.mkdir(parents=True, exist_ok=True)
-    handler = RotatingFileHandler(folder / "commit.log", maxBytes=LOG_FILE_MAX_BYTES, backupCount=LOG_FILE_BACKUPS)
+    # UTF-8: app names can contain characters the Windows default encoding cannot write.
+    handler = RotatingFileHandler(folder / "commit.log", maxBytes=LOG_FILE_MAX_BYTES, backupCount=LOG_FILE_BACKUPS,
+                                  encoding="utf-8")
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
@@ -170,7 +173,7 @@ class CommitAgent:
         self.dnd.restore_after_restart()
         self.input_logger = InputLogger(counter)
         self.input_logger.start()
-        if not self.input_logger.has_permission():
+        if system.NEEDS_PERMISSION_SETUP and not self.input_logger.has_permission():
             system.notify("Commit", "Commit cannot see keyboard/mouse activity yet. Allow it in System Settings → "
                                     "Privacy & Security → Accessibility and Input Monitoring, then restart Commit.")
         self.app_tracker.start()
@@ -249,9 +252,15 @@ def main() -> None:
     if not agent.start():
         log.info("Setup not completed; exiting.")
         sys.exit(0)
-    from agent.menubar import CommitMenuBar  # imported late: needs the macOS GUI libraries
+    # Imported here, inside the OS check, so each OS only needs its own GUI library.
+    if sys.platform == "win32":
+        from agent.tray import CommitTray   # pystray + Pillow
 
-    CommitMenuBar(agent).run()
+        CommitTray(agent).run()
+    else:
+        from agent.menubar import CommitMenuBar   # rumps + pyobjc
+
+        CommitMenuBar(agent).run()
 
 
 if __name__ == "__main__":
