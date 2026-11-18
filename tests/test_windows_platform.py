@@ -185,6 +185,16 @@ def test_display_names_are_cached(monkeypatch):
     assert windows.get_frontmost_app() == "Google Chrome"
 
 
+def test_config_knows_the_windows_names(config):
+    # The names windows.py produces for the lock screen, screen savers and Commit's own dialogs
+    # must be in the lists that keep them out of the app time.
+    ignored = config.get("activity.ignored_apps")
+    assert "LockApp" in ignored and windows.SCREEN_SAVER_NAME in ignored
+    assert "Python" in config.get("activity.commit_apps")
+    assert "Zoom Meetings" in config.get("quiet.call_apps")
+    assert {"Google Chrome", "Microsoft Edge", "Brave Browser"} <= set(config.get("categoriser.browser_apps"))
+
+
 def test_window_titles_are_never_read():
     # Privacy P1/P3: the Windows layer must not even call the window-title functions.
     source = Path(windows.__file__).read_text(encoding="utf-8")
