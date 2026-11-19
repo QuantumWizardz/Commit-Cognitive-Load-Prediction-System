@@ -3,7 +3,7 @@
 Automated tests, run from the project root with:
 
 ```bash
-source venv/bin/activate
+source venv/bin/activate          # Windows (PowerShell): venv\Scripts\activate
 pytest
 ```
 
@@ -20,6 +20,9 @@ pytest
 | `test_server.py` | Local API: pairing token and Host checks, dashboard page with embedded token, heartbeats, private list, today/week/activity/PDF, alerts + feedback, settings read/update/validation (API key never returned), pause/resume, calibration, delete all data |
 | `test_report.py` | Weekly report numbers, browser time split by website category, highlights, PDF, Monday auto-report, old PDFs deleted |
 | `test_extension.py` | Extension page logic in Node: domain only (no URL), Private, Other; minimal manifest permissions |
-| `conftest.py` | `FakeSystem` (no real dialogs, notifications or Shortcuts) and temporary-database fixtures |
+| `test_windows_platform.py` | Windows layer with faked win32/psutil/winotify/subprocess (runs on any OS): app name from File description, `.exe` fallback, Store apps, screen saver, no window titles, dialog JSON + timeouts, toast escaping; manual DND fallback and Windows onboarding |
+| `test_menus.py` | Menu actions shared by the menu bar and the tray; the tray menu (pystray, skipped without it) and the macOS menu bar (with a stand-in for rumps) are wired to them |
+| `conftest.py` | `FakeSystem` (no real dialogs, notifications or Shortcuts; `FakeSystem(windows=True)` has the Windows flags) and temporary-database fixtures |
 
-No test opens a real dialog, changes Do Not Disturb, calls a real language model, or touches the real keychain.
+No test changes Do Not Disturb, calls a real language model, or touches the real keychain. Only on Windows, three tests
+in `test_windows_platform.py` use the real Windows APIs; one of them shows a real dialog for about a second.

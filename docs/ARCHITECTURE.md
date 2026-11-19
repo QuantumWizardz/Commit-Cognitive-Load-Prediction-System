@@ -28,7 +28,8 @@ See README section 5 for the full picture. This file describes what exists so fa
 * **One feature code path.** `shared/features.py` is used by the Phase 0 notebooks and by `feature_builder.py`.
 * **Pure decision rules.** `decisions.py` takes data in and returns "dnd" / "break" / None. No I/O, so it is fully tested.
 * **Dialogs never block the minute loop.** They run on the AlertWorker thread and time out after 30 s.
-* **OS-specific code** lives only in `agent/platform/` (Windows in Phase 4).
+* **OS-specific code** lives only in `agent/platform/` (`macos.py`, and `windows.py` from Phase 4) and in the two menus:
+  `menubar.py` (macOS) and `tray.py` (Windows), which share `menu_actions.py`.
 * **Settings** = `config/default.yaml` + user overrides in the `settings` table (`agent/config.py`).
 
 ## Phase 2: extension, local server, categoriser, weekly report

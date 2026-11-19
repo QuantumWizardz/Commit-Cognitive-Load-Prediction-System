@@ -1,4 +1,4 @@
-# agent/ — the Commit desktop agent (Phase 1, macOS)
+# agent/ — the Commit desktop agent (macOS, and Windows from Phase 4)
 
 Runs in the background, counts keyboard/mouse activity (never what you type), detects the working condition
 (Calm / Interrupted / Pressured), computes a load score, and offers Do Not Disturb or a short break.
@@ -8,12 +8,13 @@ Runs in the background, counts keyboard/mouse activity (never what you type), de
 ```bash
 # from the project root, once
 python3 -m venv venv
-source venv/bin/activate
+source venv/bin/activate          # Windows (PowerShell): venv\Scripts\activate
 pip install -r requirements.txt
 
 # start everything
 python -m agent.main
 ```
+Windows: see "Phase 4 additions" below and README section 19.8.
 
 The models in `shared/models/` must exist (run the Phase 0 notebooks first).
 
@@ -28,8 +29,10 @@ The models in `shared/models/` must exist (run the Phase 0 notebooks first).
 
 | File | Job |
 |---|---|
-| `main.py` | Starts everything; Pause / Resume / Delete all data / Quit |
-| `menubar.py` | Menu-bar icon and menu (rumps) |
+| `main.py` | Starts everything; Pause / Resume / Delete all data / Quit; shows the menu bar (macOS) or tray icon (Windows) |
+| `menubar.py` | macOS menu-bar icon and menu (rumps) |
+| `tray.py` | Windows tray icon and the same menu (pystray + Pillow) |
+| `menu_actions.py` | What each menu item does, shared by `menubar.py` and `tray.py` |
 | `consent.py` | First-launch consent, permissions, Shortcuts setup |
 | `logger.py` | Keyboard/mouse **counts** per minute (pynput) |
 | `app_tracker.py` | Frontmost app name every 5 s, app switches |
@@ -43,12 +46,15 @@ The models in `shared/models/` must exist (run the Phase 0 notebooks first).
 | `engine.py` | The once-a-minute loop tying it all together |
 | `storage.py` | SQLite database (README section 13) |
 | `config.py` | `config/default.yaml` + user overrides |
-| `keychain.py` | The optional API key in the macOS Keychain (P8) |
+| `keychain.py` | The optional API key in the OS keychain: macOS Keychain / Windows Credential Manager (P8) |
 | `platform/macos.py` | All macOS-specific calls (dialogs, notifications, Shortcuts, frontmost app) |
+| `platform/windows.py` | All Windows-specific calls, same functions as `macos.py` (frontmost app, toasts, dialogs, settings pages) |
+| `platform/windows_dialog.py` | One Tk dialog, run in its own `pythonw` process by `windows.py` |
 
 ## Where things are stored
-- Database: `~/Library/Application Support/Commit/commit.db`
+- Database: `~/Library/Application Support/Commit/commit.db` (Windows: `%LOCALAPPDATA%\Commit\Commit\commit.db`)
 - Debug log (counts and errors only, never typed text): `~/Library/Logs/Commit/commit.log`
+  (Windows: `%LOCALAPPDATA%\Commit\Commit\Logs\commit.log`)
 
 ## Phase 2 additions
 `main.py` also starts the local server (`server/`) for the Chrome extension. Menu bar:
@@ -63,6 +69,22 @@ never interrupts while a Google Meet tab is in front, and saves the weekly PDF e
 quiet hours, check-in frequency, retention, categoriser, API key, private websites, consent — are in the
 dashboard's Settings page. `CommitAgent` gives the API its controls: status, pause/resume, re-run calibration,
 and delete all data (then the app quits).
+
+## Phase 4 additions (Windows)
+`agent/platform/__init__.py` loads `platform/windows.py` on Windows. `main.py` shows the **tray icon** (`tray.py`)
+instead of the menu bar. Right-click it for the same menu; left-click opens the dashboard. Each OS's GUI library is
+imported only on that OS.
+
+- **First launch** has no permission or Shortcuts steps (`system.NEEDS_PERMISSION_SETUP` is False). Instead, one screen
+  explains manual Do Not Disturb and priority notifications.
+- **Frontmost app**: the program's File description (e.g. "Google Chrome"), never the window title. Store apps are
+  found behind ApplicationFrameHost, and every screen saver is called "Screen saver".
+- **Do Not Disturb**: Windows has no API for it (`system.SUPPORTS_DND_CONTROL` is False). `actions.DndController`
+  asks you to turn it on, opens Settings → System → Notifications, and shows a reminder dialog when the time is up.
+- **Dialogs** are small Tk windows in a separate `pythonw` process (JSON in and out). They close themselves after the
+  timeout and ignore keys for their first second.
+
+Limits: README section 11.2.
 
 ## Tests
 `pytest` from the project root. `tests/test_engine.py` runs the real models end to end with simulated minutes.

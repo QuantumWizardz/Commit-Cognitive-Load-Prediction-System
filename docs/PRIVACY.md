@@ -27,9 +27,9 @@ no cloud and no server run by us. This page explains what Commit collects, why, 
 
 ## Where it is stored
 In one SQLite database file on your computer
-(`~/Library/Application Support/Commit/commit.db` on macOS). Commit's local server listens only on `127.0.0.1`,
+(`~/Library/Application Support/Commit/commit.db` on macOS, `%LOCALAPPDATA%\Commit\Commit\commit.db` on Windows). Commit's local server listens only on `127.0.0.1`,
 so other computers cannot reach it, and it answers only the paired Chrome extension. An optional API key is kept in the
-macOS Keychain, never in the database, settings or logs.
+macOS Keychain (Windows: Credential Manager), never in the database, settings or logs.
 
 ## How long
 Data older than **30 days** (you can change this) is deleted automatically, including saved weekly report PDFs.
@@ -40,7 +40,7 @@ shortened page titles — with e-mail addresses, links and long numbers removed 
 whose API key *you* entered. That switch is off unless you turn it on.
 
 ## Your control
-- **Pause** tracking at any time from the menu bar.
+- **Pause** tracking at any time from the menu bar (Windows: the tray icon) or the dashboard.
 - **Change your consent** at any time: menu bar → Settings → Consent choices…
   Withdrawing consent for activity counts stops Commit.
 - **Delete all my data** (menu bar): removes the database, cache, consent record, API key and logs.
