@@ -266,7 +266,7 @@ def day_stats(storage, begin: int, end: int) -> dict:
 
 def condition_timeline(storage, begin: int, end: int) -> list[dict]:
     """
-    Today's condition bands: consecutive active minutes with the same condition merged into one band.
+    Merge consecutive predictions within [begin, end), leaving unrecorded minutes as gaps.
 
     Out: [{"start": unix, "end": unix, "condition": "neutral"}, ...], oldest first.
     """
@@ -276,10 +276,11 @@ def condition_timeline(storage, begin: int, end: int) -> list[dict]:
     )
     for ts, condition in rows:
         last = bands[-1] if bands else None
+        minute_end = min(ts + SECONDS_PER_MINUTE, end)
         if last is not None and last["condition"] == condition and ts == last["end"]:
-            last["end"] = ts + SECONDS_PER_MINUTE
+            last["end"] = minute_end
         else:
-            bands.append({"start": ts, "end": ts + SECONDS_PER_MINUTE, "condition": condition})
+            bands.append({"start": ts, "end": minute_end, "condition": condition})
     return bands
 
 
@@ -295,7 +296,7 @@ def build_today(storage, now: float, current_load: float | None, alert_count: in
     Data for the dashboard Home screen.
 
     In:  storage, current time, the agent's current load score (None if unknown), how many recent alerts.
-    Out: {"date", "today": stats, "yesterday": stats, "load_score", "day_start", "timeline", "recent_alerts"}.
+    Out: daily totals, load, recent alerts, and a timeline from yesterday's local midnight to now.
     """
     today = datetime.fromtimestamp(now).date()
     today_begin, _ = week_bounds(today)
@@ -303,16 +304,19 @@ def build_today(storage, now: float, current_load: float | None, alert_count: in
     load = current_load
     if load is None:
         latest = storage.execute(
-            "SELECT load_score FROM minutes WHERE ts >= ? AND load_score IS NOT NULL ORDER BY ts DESC LIMIT 1", (today_begin,)
+            "SELECT load_score FROM minutes WHERE ts BETWEEN ? AND ? AND load_score IS NOT NULL ORDER BY ts DESC LIMIT 1",
+            (today_begin, int(now)),
         )
         load = latest[0][0] if latest else None
     return {
         "date": today.isoformat(),
         "day_start": today_begin,
-        "today": day_stats(storage, today_begin, int(now) + SECONDS_PER_MINUTE),
+        "timeline_start": yesterday_begin,
+        "timeline_end": int(now),
+        "today": day_stats(storage, today_begin, int(now) + 1),
         "yesterday": day_stats(storage, yesterday_begin, today_begin),
         "load_score": load,
-        "timeline": condition_timeline(storage, today_begin, int(now) + SECONDS_PER_MINUTE),
+        "timeline": condition_timeline(storage, yesterday_begin, int(now)),
         "recent_alerts": recent_alerts(storage, alert_count),
     }
 

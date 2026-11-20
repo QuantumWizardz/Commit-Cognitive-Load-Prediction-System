@@ -31,7 +31,7 @@ Vite serves the page on `http://localhost:5173` and forwards `/api` to the runni
 | `src/format.js` | Minutes/time/date formatting, labels |
 | `src/styles.css` | The whole design system (README 10.3) |
 | `src/components/` | `Sidebar`, `StatCard`, `Charts` (bars, day columns, timeline), `AlertList` (with 👍/👎), `WeekNav`, `useLoad` (loads API data) |
-| `src/pages/Home.jsx` | Stat cards, today's timeline, recent alerts |
+| `src/pages/Home.jsx` | Daily stat cards, yesterday and today's continuous timeline, recent alerts |
 | `src/pages/Activity.jsx` | Time by category, top apps and top websites (change an app's or a site's category), active time per day |
 | `src/pages/WeeklyReport.jsx` | The weekly report as cards + Download PDF |
 | `src/pages/Alerts.jsx` | All DND/break suggestions with reason, action and feedback |
