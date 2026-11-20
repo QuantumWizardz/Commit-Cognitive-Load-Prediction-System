@@ -186,7 +186,9 @@ td { padding: 10px 6px; border-bottom: 1px solid var(--line); vertical-align: to
 .band.neutral { background: var(--neutral); }
 .band.interruptions { background: var(--interrupted); }
 .band.time_pressure { background: var(--pressured); }
-.timeline-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.timeline-midnight { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--ink); transform: translateX(-1px); }
+.timeline-axis { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; color: var(--muted); font-size: 12px; margin-top: 6px; }
+.timeline-axis span:last-child { text-align: right; }
 
 .banner { background: var(--card); border-left: 6px solid var(--interrupted); border-radius: 14px; padding: 12px 16px; }
 .banner.ok { border-left-color: var(--neutral); }

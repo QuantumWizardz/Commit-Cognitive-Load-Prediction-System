@@ -1,9 +1,5 @@
 // dashboard/src/components/Charts.jsx — simple flat charts made with plain HTML/CSS (no chart library).
-import { formatMinutes, formatTime, CONDITION_LABELS } from "../format.js";
-
-const SECONDS_PER_HOUR = 3600;
-const DEFAULT_DAY_START_HOUR = 8;     // the timeline starts at 08:00 unless work started earlier
-const AXIS_LABELS = 5;
+import { formatDateTime, formatMinutes, formatTime, CONDITION_LABELS } from "../format.js";
 
 /** Horizontal hatched bars, e.g. time per category. items: [{ name, minutes }] */
 export function BarList({ items, emptyText = "No data yet." }) {
@@ -56,31 +52,29 @@ export function ConditionLegend() {
 }
 
 /**
- * Today's timeline: coloured bands for Neutral / Interrupted / Pressured.
- * In: bands [{ start, end, condition }] (unix seconds), the start of today, the current time.
+ * Draw yesterday and today on one elapsed-time axis. All bounds are Unix seconds from the same report.
  */
-export function Timeline({ bands, dayStart, now }) {
-  const defaultStart = dayStart + DEFAULT_DAY_START_HOUR * SECONDS_PER_HOUR;
-  const firstStart = bands.length ? Math.min(bands[0].start, defaultStart) : defaultStart;
-  const start = Math.floor(firstStart / SECONDS_PER_HOUR) * SECONDS_PER_HOUR;
-  const end = Math.max(now, start + SECONDS_PER_HOUR);
+export function Timeline({ bands, start, midnight, end }) {
   const span = end - start;
-  const ticks = Array.from({ length: AXIS_LABELS }, (_, index) => start + (span * index) / (AXIS_LABELS - 1));
+  const position = (ts) => `${((ts - start) / span) * 100}%`;
 
   return (
     <div>
-      <div className="timeline" role="img" aria-label="Today's working conditions over time">
+      <div className="timeline" role="img" aria-label={`Working conditions from ${formatDateTime(start)} to ${formatDateTime(end)}. The dashed line marks midnight.`}>
         {bands.map((band) => (
           <div
             key={band.start}
             className={`band ${band.condition}`}
-            title={`${CONDITION_LABELS[band.condition]} ${formatTime(band.start)}–${formatTime(band.end)}`}
-            style={{ left: `${((band.start - start) / span) * 100}%`, width: `${((band.end - band.start) / span) * 100}%` }}
+            title={`${CONDITION_LABELS[band.condition]} · ${formatDateTime(band.start)} – ${formatDateTime(band.end)}`}
+            style={{ left: position(band.start), width: `${((band.end - band.start) / span) * 100}%` }}
           />
         ))}
+        <span className="timeline-midnight" style={{ left: position(midnight) }} title={`Midnight · ${formatDateTime(midnight)}`} />
       </div>
       <div className="timeline-axis">
-        {ticks.map((tick) => <span key={tick}>{formatTime(tick)}</span>)}
+        <span>{formatDateTime(start)}</span>
+        <span>{formatTime(start + span / 2)}</span>
+        <span>{formatDateTime(end)}</span>
       </div>
     </div>
   );

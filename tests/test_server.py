@@ -143,7 +143,7 @@ def test_today(client, storage):
     assert stats["active_minutes"] + today["yesterday"]["active_minutes"] == 3
     assert today["recent_alerts"][0]["reason"].startswith("Load score")
     conditions = [band["condition"] for band in today["timeline"]]
-    assert conditions in (["neutral", "interruptions"], ["interruptions"], [])
+    assert conditions == ["neutral", "interruptions"]
 
 
 def test_week_activity_and_pdf(client, storage):

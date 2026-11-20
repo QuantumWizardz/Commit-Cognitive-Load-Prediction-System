@@ -84,6 +84,32 @@ def test_format_minutes():
     assert report.format_minutes(125) == "2 h 5 min"
 
 
+def test_home_timeline_continues_across_local_midnight(storage):
+    """Keep yesterday's full timeline, join adjacent minutes, and leave an idle gap empty."""
+    midnight = at(1, 0)
+    yesterday = at(0, 0)
+    for ts in [yesterday - 60, yesterday, midnight - 60, midnight, midnight + 120]:
+        storage.save_minute({"ts": ts, "mode": "active", "condition": "neutral"})
+
+    before = report.build_today(storage, midnight - 1, None, 0)
+    rollover = report.build_today(storage, midnight, None, 0)
+    after = report.build_today(storage, midnight + 150, None, 0)
+    assert before["today"]["neutral_minutes"] == 2
+    assert before["timeline"][-1]["end"] == midnight - 1
+    assert rollover["timeline_start"] == yesterday
+    assert rollover["timeline_end"] == rollover["day_start"] == midnight
+    assert rollover["timeline"] == [
+        {"start": yesterday, "end": yesterday + 60, "condition": "neutral"},
+        {"start": midnight - 60, "end": midnight, "condition": "neutral"},
+    ]
+    assert after["timeline"] == [
+        rollover["timeline"][0],
+        {"start": midnight - 60, "end": midnight + 60, "condition": "neutral"},
+        {"start": midnight + 120, "end": midnight + 150, "condition": "neutral"},
+    ]
+    assert after["today"]["neutral_minutes"] == after["yesterday"]["neutral_minutes"] == 2
+
+
 def test_weekly_report_generated_once_on_monday(storage, config, tmp_path):
     fill_week(storage)
     monday = date(2026, 11, 23)

@@ -9,7 +9,7 @@ Extension routes (Phase 2)
   GET    /api/status              is Commit running, current state
 
 Dashboard routes (Phase 3)
-  GET    /api/today               Home screen: stat cards, today's timeline, recent alerts
+  GET    /api/today               Home screen: daily stat cards, yesterday and today's timeline, recent alerts
   GET    /api/week?start=…        weekly report data          GET /api/report/pdf?start=…  PDF
   GET    /api/activity?start=…    categories, apps, domains, day-by-day
   PUT    /api/domain-rules        {domain, category} user correction → rule for the future

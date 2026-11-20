@@ -1,4 +1,4 @@
-// dashboard/src/pages/Home.jsx — today at a glance: stat cards, today's timeline, recent alerts (README 10.2).
+// dashboard/src/pages/Home.jsx — daily stat cards, the work timeline, and recent alerts (README 10.2).
 import AlertList from "../components/AlertList.jsx";
 import { ConditionLegend, Timeline } from "../components/Charts.jsx";
 import StatCard from "../components/StatCard.jsx";
@@ -43,11 +43,11 @@ export default function Home() {
       <div className="grid two">
         <div className="card">
           <div className="row spread">
-            <h2>Today's timeline</h2>
+            <h2>Yesterday and today</h2>
             <ConditionLegend />
           </div>
-          {data.timeline.length === 0 && <p className="empty">No active minutes with a prediction yet today.</p>}
-          <Timeline bands={data.timeline} dayStart={data.day_start} now={Date.now() / 1000} />
+          {data.timeline.length === 0 && <p className="empty">No predictions recorded yesterday or today.</p>}
+          <Timeline bands={data.timeline} start={data.timeline_start} midnight={data.day_start} end={data.timeline_end} />
         </div>
 
         <div className="card">
