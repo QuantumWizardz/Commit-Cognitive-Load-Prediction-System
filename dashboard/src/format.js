@@ -2,8 +2,11 @@
 
 export const MINUTES_PER_HOUR = 60;
 export const DAYS_IN_WEEK = 7;
+const LATE_NIGHT_ENDS_HOUR = 4;
+const EARLY_ENDS_HOUR = 7;
 const MORNING_ENDS_HOUR = 12;
 const AFTERNOON_ENDS_HOUR = 17;
+const EVENING_ENDS_HOUR = 21;
 
 /** 125 -> "2 h 5 min", 40 -> "40 min" */
 export function formatMinutes(minutes) {
@@ -25,12 +28,34 @@ export function formatDateTime(unixSeconds) {
   });
 }
 
-/** "Good morning" / "Good afternoon" / "Good evening" for the current hour. */
-export function greeting(date = new Date()) {
+const GREETINGS = {
+  lateNight: ["Up late, {name}?", "Burning the midnight oil, {name}?", "Still at it, {name}?"],
+  early:     ["Up early, {name}?", "Early start, {name}", "Rise and shine, {name}"],
+  morning:   ["Good morning, {name}", "Morning, {name}", "Fresh start, {name}"],
+  afternoon: ["Good afternoon, {name}", "How's the day going, {name}?"],
+  evening:   ["Good evening, {name}", "Evening, {name}", "Winding down, {name}?"],
+  night:     ["Working late, {name}?", "Late session, {name}?"],
+};
+
+/** The time-of-day slot for a date: "lateNight" (0–3), "early" (4–6), "morning", "afternoon", "evening", "night" (21–23). */
+export function greetingSlot(date = new Date()) {
   const hour = date.getHours();
-  if (hour < MORNING_ENDS_HOUR) return "Good morning";
-  if (hour < AFTERNOON_ENDS_HOUR) return "Good afternoon";
-  return "Good evening";
+  if (hour < LATE_NIGHT_ENDS_HOUR) return "lateNight";
+  if (hour < EARLY_ENDS_HOUR) return "early";
+  if (hour < MORNING_ENDS_HOUR) return "morning";
+  if (hour < AFTERNOON_ENDS_HOUR) return "afternoon";
+  if (hour < EVENING_ENDS_HOUR) return "evening";
+  return "night";
+}
+
+/**
+ * A random greeting for the slot, e.g. "Rise and shine, Siya". Without a name the ", {name}" part is
+ * dropped ("Up late?"). `pick` returns a number in [0, 1) (replaced in tests).
+ */
+export function greeting(name, slot = greetingSlot(), pick = Math.random) {
+  const list = GREETINGS[slot];
+  const template = list[Math.floor(pick() * list.length)];
+  return name ? template.replace("{name}", name) : template.replace(/,? ?\{name\}/, "");
 }
 
 /** Date -> "2026-11-24" (local date, not UTC). */
