@@ -227,7 +227,7 @@ Then:
 Menu bar → Commit → **Open dashboard** (or open `http://127.0.0.1:8765/` in Chrome).
 
 ### Home
-- [ ] *"Good evening" (add your name in Settings), today's date, black "Download weekly report" button.*
+- [ ] *A time-of-day greeting, e.g. "Good evening" or "Winding down?" (add your name in Settings), today's date, black "Download weekly report" button.*
 - [ ] *Six cards: Active time, Focus (Neutral), Interrupted, Pressured, Breaks taken, and the **yellow** Current load score; small ↗/↘ trends vs yesterday.*
 - [ ] *Today's timeline: green/amber/red bands across the day.*
 - [ ] *Recent alerts with 👍/👎* — click one; *the button turns black (saved).*

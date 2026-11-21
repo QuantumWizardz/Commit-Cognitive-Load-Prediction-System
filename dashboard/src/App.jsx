@@ -1,10 +1,10 @@
 // dashboard/src/App.jsx — the page frame: sidebar, header (greeting + "Download weekly report"), and the
 // current screen. Screens are chosen by the address hash (#/home, #/activity, …), so no router library is needed.
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api, downloadWeeklyPdf } from "./api.js";
 import Sidebar, { PAGES } from "./components/Sidebar.jsx";
 import { useLoad } from "./components/useLoad.js";
-import { greeting } from "./format.js";
+import { greeting, greetingSlot } from "./format.js";
 import Activity from "./pages/Activity.jsx";
 import Alerts from "./pages/Alerts.jsx";
 import Developer from "./pages/Developer.jsx";
@@ -56,8 +56,11 @@ export default function App() {
   }
 
   const Screen = SCREENS[page];
-  const name = settings && settings.name ? `, ${settings.name}` : "";
-  const title = page === "home" ? `${greeting()}${name}` : PAGES.find((item) => item.id === page).label;
+  // Picked once per time slot and name, so the status refresh (every few seconds) does not reshuffle it.
+  const name = (settings && settings.name) || "";
+  const slot = greetingSlot();
+  const hello = useMemo(() => greeting(name, slot), [name, slot]);
+  const title = page === "home" ? hello : PAGES.find((item) => item.id === page).label;
 
   return (
     <div className="layout">
