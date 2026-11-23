@@ -1,0 +1,2542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="How Commit was built, from SWELL-KW data and model evaluation to a desktop focus assistant, browser extension and local dashboard.">
+<title>How Commit was built · Project guide</title>
+<style>
+:root{color-scheme:light;--paper:#fcfbf7;--ink:#1c3029;--muted:#4c615a;--teal:#165d48;--line:#d4dfd7;--pale:#edf4ed;--sand:#f6eacc;--sans:Inter,"Segoe UI",Arial,sans-serif;--serif:Spectral,Georgia,"Times New Roman",serif;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box}
+html{scroll-padding-top:1.2rem}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.65}
+a{color:var(--teal);text-underline-offset:.19em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #aa651a;outline-offset:3px}
+.skip{position:absolute;left:1rem;top:-5rem;background:white;padding:.6rem;z-index:4}.skip:focus{top:.5rem}
+.shell{display:grid;grid-template-columns:minmax(215px,250px) minmax(0,1fr);max-width:1370px;margin:0 auto}
+.rail{border-right:1px solid var(--line);background:#f0f3ec}
+.rail-inner{position:sticky;top:0;max-height:100vh;overflow:auto;padding:2.3rem 1.3rem}
+.brand{display:flex;align-items:center;gap:.65rem;color:var(--ink);font-size:1.32rem;font-weight:730;letter-spacing:-.035em;text-decoration:none}
+.mark{display:inline-grid;place-items:center;width:35px;height:35px;color:#e8f1bf;background:#173f33;border-radius:10px;font:bold 25px/1 var(--serif)}
+nav{margin-top:2.8rem}nav summary{color:var(--muted);font-weight:650;font-size:.79rem;cursor:pointer;letter-spacing:.055em;text-transform:uppercase}nav ol{list-style:none;padding:0;margin:.9rem 0 0}
+nav a{display:flex;gap:.65rem;align-items:baseline;padding:.48rem .5rem;color:#354b42;text-decoration:none;border-radius:5px;font-size:.89rem;line-height:1.35}
+nav a:hover,nav a[aria-current]{background:#dce9dc;color:#103c2e}
+nav .n{font: .71rem var(--mono);color:#587164}
+main{min-width:0;padding:0 clamp(1.2rem,4.5vw,5rem) 4rem}
+header{padding:clamp(2.1rem,5vw,4.6rem) 0 2rem;border-bottom:2px solid var(--ink)}
+.meta{display:flex;gap:1rem;align-items:center;justify-content:space-between;color:var(--muted);font-weight:650;font-size:.81rem;letter-spacing:.02em}
+h1,h2{font-family:var(--serif);font-weight:500;letter-spacing:-.035em;line-height:1.08}
+h1{font-size:clamp(3.05rem,6.4vw,6rem);margin:.36em 0 .17em}
+header>p{max-width:64ch;color:var(--muted);font-size:clamp(1.03rem,1.45vw,1.26rem);margin:.7rem 0 1.5rem}
+.facts{display:flex;flex-wrap:wrap;gap:.4rem 0;margin:0;font-size:.87rem}.facts>div{padding-right:1.1rem;margin-right:1.1rem;border-right:1px solid var(--line)}.facts>div:last-child{border:0}.facts dt,.facts dd{display:inline;margin:0}.facts dd{color:var(--muted)}
+main>section{padding:2.8rem 0 2.5rem;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(2.12rem,3.65vw,3.35rem);margin:0 0 1.25rem;display:flex;align-items:baseline;gap:.85rem}
+.secnum{font:500 .89rem var(--mono);color:var(--teal);letter-spacing:.02em}
+h3{margin:2rem 0 .6rem;font-size:1.27rem;line-height:1.32;letter-spacing:-.02em}
+p{max-width:84ch;margin:.82rem 0}
+ol,ul{padding-left:1.5rem}li{margin:.52rem 0}
+li::marker{color:var(--teal);font-weight:650}
+strong,b{font-weight:690}
+.tablewrap{max-width:100%;overflow-x:auto;margin:1.25rem 0 1.65rem}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.925rem;line-height:1.48}
+caption{text-align:left;font-weight:670;color:var(--ink);padding:0 0 .55rem;line-height:1.38}
+thead{background:#e5eee4}th,td{border-bottom:1px solid var(--line);vertical-align:top;padding:.56rem .72rem}
+thead th{font-weight:650;color:#304c40;font-size:.84rem}tbody th{font-weight:630}tbody tr:nth-child(even){background:#f3f5ef}
+table:not(.scores):not(.matrix) tbody th{min-width:8rem}
+.scores td{white-space:nowrap;font-variant-numeric:tabular-nums}
+.matrix th:not(:first-child),.matrix td{text-align:right;font-variant-numeric:tabular-nums}
+.matrix tbody tr:nth-child(1) td:nth-child(2),.matrix tbody tr:nth-child(2) td:nth-child(3),.matrix tbody tr:nth-child(3) td:nth-child(4){background:#dbe9d3;color:#184530;font-weight:bold}
+.ref{color:var(--muted);font-size:.78rem;line-height:1.72;overflow-wrap:anywhere;margin:.85rem 0 1.2rem;max-width:none}
+.ref span{font-weight:690;margin-right:.45rem}.ref a{color:#406756}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+pre{background:#203b32;color:#f0f5ea;border-radius:7px;padding:1rem 1.1rem;line-height:1.55;overflow-x:auto;font-size:.88rem}
+pre code{overflow-wrap:normal;font-size:1em}
+.verify{background:#fbf2db;border-left:3px solid #af7720;padding:.85rem 1rem;max-width:none}
+.note{color:var(--muted)}
+.more{margin:.75rem 0;border:1px solid var(--line);border-radius:6px;background:#fffefa}
+.more>summary{cursor:pointer;font-size:.97rem;color:var(--teal);font-weight:650;padding:.7rem .95rem}
+.more>div{padding:0 .95rem .5rem}
+.atlas{display:grid;grid-template-columns:minmax(11rem, .85fr) minmax(0,1.25fr);margin:.1rem 0 .45rem}
+.atlas dt,.atlas dd{padding:.58rem 0;border-top:1px solid var(--line);font-size:.88rem;line-height:1.46;margin:0}
+.atlas dt{padding-right:1rem;font-family:var(--mono);font-size:.80rem;overflow-wrap:anywhere}
+.pipeline{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:0}
+.pipeline li{margin:0;background:var(--pale);border-top:3px solid #669479;padding:.8rem}
+.pipeline b,.pipeline span{display:block}.pipeline span{font-size:.86rem;line-height:1.4;margin-top:.33rem;color:#3b574a}
+.flow{border-top:1px solid var(--line);padding:.35rem 0 .45rem}.flow h3{margin-top:1.25rem}
+.flow li{padding-left:.22rem}
+button{font:600 .84rem var(--sans);background:#fffefa;color:var(--teal);border:1px solid #9bafa2;border-radius:5px;padding:.45rem .78rem;cursor:pointer}
+button:hover{background:#e6efe6}
+.qcontrols{margin:1rem 0}.qcontrols button+button{margin-left:.45rem}
+.qgroup{margin:2rem 0}
+.qa{padding:.55rem .2rem;border-bottom:1px solid var(--line)}
+.qa summary{display:flex;gap:.75rem;align-items:baseline;cursor:pointer;list-style:none;font-weight:650;line-height:1.4}
+.qa summary::-webkit-details-marker{display:none}.qnum{font: .75rem var(--mono);color:var(--teal);min-width:1.5rem}
+.qa summary::after{content:'+';color:var(--teal);margin-left:auto}.qa[open] summary::after{content:'−'}
+.qa p{margin:.3rem 2rem .35rem 2.25rem;color:#40564b;font-size:.95rem}
+footer{display:flex;justify-content:space-between;color:var(--muted);font-size:.82rem;margin-top:1.3rem}
+[hidden]{display:none!important}
+@media(max-width:900px){.shell{grid-template-columns:210px minmax(0,1fr)}main{padding-left:1.5rem;padding-right:1.5rem}.rail-inner{padding:1.5rem .85rem}.pipeline{grid-template-columns:1fr 1fr}}
+@media(max-width:730px){.shell{display:block}.rail{border:0;border-bottom:1px solid var(--line)}.rail-inner{position:static;padding:.8rem 1.15rem;max-height:none}.brand{font-size:1.05rem}.mark{width:27px;height:27px;font-size:19px}nav{margin:.6rem 0 0}nav ol{display:grid;grid-template-columns:1fr 1fr;margin:.45rem 0}nav a{font-size:.85rem}main{padding:0 1.15rem 2rem}header{padding:1.5rem 0 1.3rem}main>section{padding:2rem 0}.atlas{display:block}.atlas dd{border:0;padding:.1rem 0 .55rem}.atlas dt{padding-bottom:0}.scores{min-width:35rem}.facts{gap:.45rem}.facts>div{padding-right:.5rem;margin-right:0}.tablewrap{font-size:.9rem}th,td{padding:.45rem}.secnum{font-size:.75rem}h2{gap:.5rem}}
+@media print{@page{margin:16mm}body{background:white;font-size:10pt;line-height:1.42}.shell{display:block;max-width:none}.rail,.qcontrols,button,.skip,footer a{display:none!important}main{padding:0}header{padding:0 0 .8rem}h1{font-size:32pt}main>section{padding:1.3rem 0;break-before:page}main>section:first-of-type{break-before:auto}h2{font-size:23pt}h3{font-size:13pt}h2,h3,summary,caption{break-after:avoid}tr,.qa{break-inside:avoid}.tablewrap,pre{overflow:visible}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#142a20;background:#f1f4ef}table{font-size:9pt}.scores{min-width:0}.more{background:white}.ref{font-size:8pt}.qa p{font-size:10pt}.ref a,.atlas a{color:#24382d}thead{display:table-header-group}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#overview">Skip to the guide</a>
+<div class="shell">
+<aside class="rail"><div class="rail-inner"><a class="brand" href="#top"><span class="mark" aria-hidden="true">C</span>Commit</a>
+<nav aria-label="Guide contents"><details id="contents" open><summary>Contents</summary><ol>
+<li><a href="#overview"><span class="n" aria-hidden="true">01</span><span>Overview</span></a></li>
+<li><a href="#dataset"><span class="n" aria-hidden="true">02</span><span>Dataset</span></a></li>
+<li><a href="#preprocessing"><span class="n" aria-hidden="true">03</span><span>Preprocessing</span></a></li>
+<li><a href="#training"><span class="n" aria-hidden="true">04</span><span>Model training</span></a></li>
+<li><a href="#evaluation"><span class="n" aria-hidden="true">05</span><span>Testing and evaluation</span></a></li>
+<li><a href="#architecture"><span class="n" aria-hidden="true">06</span><span>Building the app</span></a></li>
+<li><a href="#features"><span class="n" aria-hidden="true">07</span><span>Feature walkthroughs</span></a></li>
+<li><a href="#setup"><span class="n" aria-hidden="true">08</span><span>Setup and run</span></a></li>
+<li><a href="#limitations"><span class="n" aria-hidden="true">09</span><span>Limitations and future scope</span></a></li>
+<li><a href="#viva"><span class="n" aria-hidden="true">10</span><span>Viva questions</span></a></li>
+</ol></details></nav></div></aside>
+<main>
+<header><div class="meta"><span>Project guide · Revision d76d902</span><button type="button" id="print" hidden>Print guide</button></div>
+<h1>How Commit was built</h1>
+<p>From a minute of keyboard and mouse activity to a focus suggestion on the desktop.</p>
+<dl class="facts"><div><dt>25</dt> <dd>study participants</dd></div><div><dt>2,243</dt> <dd>modelling minutes</dd></div><div><dt>52</dt> <dd>model inputs</dd></div><div><dt>67</dt> <dd>viva questions</dd></div></dl>
+</header>
+<section id="overview" aria-labelledby="overview-title">
+<h2 id="overview-title"><span class="secnum">01</span>Overview</h2>
+<p>Commit is a desktop focus assistant for people doing knowledge work, such as writing a report or preparing a presentation. It counts keyboard, mouse and app activity to estimate how a work session is going. When several minutes suggest interruptions or sustained effort, it can offer to quiet notifications or start a short break.</p>
+<p>A <strong>machine-learning model</strong> learns patterns from examples. A <strong>feature</strong> is a measured or calculated input, such as clicks per minute. A <strong>label</strong> is the known answer for a training example. Commit uses two models. The first predicts the <strong>condition</strong>, the kind of working situation a minute resembles. The second estimates <strong>load</strong>, how mentally demanding the work may feel. A separate set of written rules chooses when to make a suggestion. The user can accept, snooze or dismiss it, depending on the suggestion.</p>
+<div class="tablewrap">
+<table class="">
+<caption>What the user can do</caption>
+<thead>
+<tr>
+<th scope="col">Feature</th>
+<th scope="col">What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Learn a personal baseline</th>
+<td>After consent, the first 15 active minutes establish the person’s usual activity. A baseline is a reference for later comparisons.</td>
+</tr>
+<tr>
+<th scope="row">See working condition and load</th>
+<td>The menu and dashboard show Calm, Interrupted or Pressured and a load score from 0 to 100. Predictions start on eligible minutes after calibration.</td>
+</tr>
+<tr>
+<th scope="row">Get help during sustained pressure</th>
+<td>Commit can offer Do Not Disturb (DND), which quiets notifications, or a timed break. Calls, quiet hours and waiting periods affect when suggestions appear.</td>
+</tr>
+<tr>
+<th scope="row">Give two kinds of feedback</th>
+<td>A 1–5 self-rating can personalise the load score. A thumbs-up or thumbs-down records whether a suggestion felt right.</td>
+</tr>
+<tr>
+<th scope="row">Understand time on apps and websites</th>
+<td>The desktop agent (the background program) samples the foreground app. An optional Chrome extension adds website time and a private-site list. Users can correct categories.</td>
+</tr>
+<tr>
+<th scope="row">Review activity over time</th>
+<td>The dashboard shows yesterday and today on one timeline, recent alerts, weekly summaries and downloadable PDF (Portable Document Format) reports.</td>
+</tr>
+<tr>
+<th scope="row">Control the record</th>
+<td>Settings and the desktop menu offer consent controls, pause, retention, recalibration and deletion. An optional Developer page explains decisions and shows recent data.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The project’s stated use is voluntary personal support. It collects counts, such as how many corrections occurred, and discards key identity. Its model card excludes medical diagnosis and employee assessment. Website title categorisation has a separate, optional external-provider mode.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../shared/models/model_card.md">shared/models/model_card.md</a> · <a href="../agent/engine.py">agent/engine.py</a> · <a href="../server/app.py">server/app.py</a> · <a href="../docs/PRIVACY.md">docs/PRIVACY.md</a>
+</p>
+</section>
+<section id="dataset" aria-labelledby="dataset-title">
+<h2 id="dataset-title"><span class="secnum">02</span>The dataset</h2>
+<p>The research uses the <strong>SWELL Knowledge Work dataset (SWELL-KW)</strong> from Koldijk and colleagues. In this Dutch laboratory study, 25 participants did office tasks under neutral conditions (N), email interruptions (I) and time pressure (T). Short relaxation films (R) were also recorded. One <strong>block</strong> is a period in one experimental condition. One computer-data row describes one participant for one minute.</p>
+<p>The project credits the 2014 dataset and gives the licence as CC BY-NC-SA 4.0 (attribution, noncommercial use and sharing adaptations under the same licence). The notebooks expect a local copy. The raw workbooks and generated minute-level training tables are absent from this checkout. <a href="https://doi.org/10.17026/dans-x55-69zp">DANS archive record</a>.</p>
+<h3>Why this dataset fits the app</h3>
+<p>The computer-interaction workbook supplies measurements a desktop program can also count. The experiment supplies condition labels, and participants supplied effort ratings separately. This makes it possible to ask two different prediction questions about the same minutes. The project excludes the heart-rate-variability version associated with Kaggle (variations in the time between heartbeats), and excludes face, posture and physiology streams. They would require signals outside the app’s design. The repository records this fit as the rationale and gives no head-to-head dataset benchmark.</p>
+<div class="tablewrap">
+<table class="">
+<caption>Which files supplied evidence?</caption>
+<thead>
+<tr>
+<th scope="col">Input</th>
+<th scope="col">How it was used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">uLog computer-interaction workbook, Sheet1</th>
+<td>Columns A–T give 3,139 rows × 20 columns. Four identify the observation and 16 describe input activity. uLog was the study’s interaction logger.</td>
+</tr>
+<tr>
+<th scope="row">Sheet2 and Sheet3 in the same workbook</th>
+<td>Sheet2 contains schedule information and pilot sessions. Sheet3 is an older copy with a damaged duplicate mouse-distance field and an inconsistent extra row. The loader selects Sheet1.</td>
+</tr>
+<tr>
+<th scope="row">Behavioral-features - per minute.xlsx, SWELLdata</th>
+<td>The loader reads the three block identifiers and 12 questionnaire columns. After removing repeated ratings there are 75 working blocks (25 people × 3).</td>
+</tr>
+<tr>
+<th scope="row">Availability workbook and dataset manual</th>
+<td>The ML folder’s notes identify these as references. Neither is an input to the training functions.</td>
+</tr>
+<tr>
+<th scope="row">What this repository carries</th>
+<td>Four notebooks with saved outputs, 10 comma-separated tables (CSV files), 15 research plots, two trained models and the feature specification. There are no participant study CSVs in ml/data/own/.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>What was measured</h3>
+<div class="tablewrap">
+<table class="">
+<caption>Original Sheet1 columns</caption>
+<thead>
+<tr>
+<th scope="col">Group</th>
+<th scope="col">Columns and meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Identification</th>
+<td>PP (participant), Blok (block order), Condition (N/I/T/R) and timestamp (minute start).</td>
+</tr>
+<tr>
+<th scope="row">Mouse</th>
+<td>SnMouseAct (all mouse events), SnLeftClicked, SnRightClicked, SnDoubleClicked, SnWheel (scroll events), SnDragged and SnMouseDistance.</td>
+</tr>
+<tr>
+<th scope="row">Keyboard</th>
+<td>SnKeyStrokes (total), SnChars (letters), SnSpecialKeys (nonletters), SnDirectionKeys (arrows), SnErrorKeys (corrections), SnShortcutKeys and SnSpaces.</td>
+</tr>
+<tr>
+<th scope="row">Context</th>
+<td>SnAppChange counts application changes. SnTabfocusChange counts tab-focus changes.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The questionnaires include MentalEffort (the Rating Scale Mental Effort, or RSME), Stress, and NasaTLX (the NASA Task Load Index, a workload questionnaire). The six workload components are MentalDemand, PhysicalDemand, TemporalDemand, Effort, Performance_rc and Frustration. The Self-Assessment Manikin emotion scales are Valence_rc, Arousal_rc and Dominance. The suffix _rc marks a recoded value. Only MentalEffort forms the load target, the answer the model is trained to predict.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/README.md">ml/README.md</a> · <a href="../ml/notebooks/01_eda.ipynb">ml/notebooks/01_eda.ipynb</a> · <a href="../ml/reports/eda_questionnaire_per_block.csv">ml/reports/eda_questionnaire_per_block.csv</a> · <a href="../ml/reports/eda_rows_per_participant.csv">ml/reports/eda_rows_per_participant.csv</a>
+</p>
+</section>
+<section id="preprocessing" aria-labelledby="preprocessing-title">
+<h2 id="preprocessing-title"><span class="secnum">03</span>Preprocessing</h2>
+<h3>From 3,139 measured minutes to 2,243 modelling minutes</h3>
+<div class="tablewrap">
+<table class="">
+<caption>Cleaning in notebook order</caption>
+<thead>
+<tr>
+<th scope="col">Rows left</th>
+<th scope="col">Operation and reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">3,139</th>
+<td>Read the first 20 workbook columns. Convert the 16 measurements to numbers. Unreadable Excel values become missing values, called NaN.</td>
+</tr>
+<tr>
+<th scope="row">3,106</th>
+<td>Remove 31 minutes where all sensor fields equal 999 (logger crash) and two rows with a broken mouse-distance value. These are failed measurements. Filling them with averages would create observations. Parse the timestamps and integer block numbers.</td>
+</tr>
+<tr>
+<th scope="row">3,106</th>
+<td>Collapse identical survey rows to one per participant, block and condition. A many-to-one left join attaches that one rating set to every matching minute. It preserves relax rows with empty ratings. The joined table has 32 columns and no duplicate participant–timestamp pairs.</td>
+</tr>
+<tr>
+<th scope="row">2,655</th>
+<td>Save the full cleaned table, then remove 451 film minutes from the modelling input. Remaining work minutes comprise 1,027 neutral, 964 interruptions and 664 time pressure.</td>
+</tr>
+<tr>
+<th scope="row">2,618 active</th>
+<td>Mark 37 minutes with zero keyboard and mouse input as idle. Build trailing features before excluding these minutes, so their presence still describes recent history.</td>
+</tr>
+<tr>
+<th scope="row">2,243 eligible</th>
+<td>Set aside each person’s first 15 non-idle work minutes to calibrate that person (375 minutes, all neutral). Train and score on the rest. Class counts are 630 neutral, 951 interruptions and 662 time pressure.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Missing survey data has a different meaning from broken sensor data. Relax has no survey by design. PP15 lacks the combined NASA-TLX for three blocks but has MentalEffort. All work minutes match an effort rating, so the code keeps PP15. It neither fills the missing survey scores nor interpolates across the two time gaps identified in the cleaned data.</p>
+<h3>Which signals reach a model?</h3>
+<div class="tablewrap">
+<table class="">
+<caption>Feature engineering means turning measurements into model inputs</caption>
+<thead>
+<tr>
+<th scope="col">Live feature</th>
+<th scope="col">SWELL source</th>
+<th scope="col">Meaning or mismatch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">keystrokes</th>
+<td>SnKeyStrokes</td>
+<td>Total key presses. The live app excludes standalone modifiers.</td>
+</tr>
+<tr>
+<th scope="row">error_keys</th>
+<td>SnErrorKeys</td>
+<td>Corrections. SWELL includes Ctrl+Z. The live counter treats Backspace and Delete as corrections unless a shortcut modifier is held.</td>
+</tr>
+<tr>
+<th scope="row">shortcut_keys</th>
+<td>SnShortcutKeys</td>
+<td>SWELL uses a fixed list. The desktop logger counts nonmodifier keys pressed while Cmd, Ctrl or Alt is held.</td>
+</tr>
+<tr>
+<th scope="row">clicks</th>
+<td>SnLeftClicked + SnRightClicked</td>
+<td>The workbook adds left and right clicks. The live callback counts mouse-button presses.</td>
+</tr>
+<tr>
+<th scope="row">scrolls</th>
+<td>SnWheel</td>
+<td>Count of scroll events.</td>
+</tr>
+<tr>
+<th scope="row">mouse_distance</th>
+<td>SnMouseDistance</td>
+<td>Total pointer travel. Scale depends on the device or screen.</td>
+</tr>
+<tr>
+<th scope="row">app_switches</th>
+<td>SnAppChange</td>
+<td>Changes of the app in front. The desktop implementation samples every five seconds.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The other eight workbook fields are absent from the model input. The app can count pauses, total pause time and active seconds, but SWELL lacks matching columns. Neither participant identifiers, dates, app names, website categories nor questionnaires become predictors.</p>
+<ol>
+<li>
+<strong>Three ratios.</strong> error_key_ratio = error_keys / keystrokes. shortcut_ratio = shortcut_keys / keystrokes. keyboard_share = keystrokes / (keystrokes + clicks + scrolls). A zero denominator gives 0. Seven measurements and three ratios make ten features for the current minute. For example, the saved preview in Notebook 2 shows PP1 at 13:30 with 53 keystrokes, 8 error keys, 5 clicks and 3 scrolls. Its error-key ratio is 8 / 53 ≈ 0.151 and its keyboard share is 53 / 61 ≈ 0.869.</li>
+<li>
+<strong>Idle flag.</strong> A feature row is idle when keystrokes + clicks + scrolls + mouse_distance equals zero. An app can switch by itself. This flag is used to build history and select training rows. The live app also uses active seconds when deciding whether to predict.</li>
+<li>
+<strong>Trailing windows.</strong> For each of the ten features, compute a mean (average) and a population standard deviation (spread) over the past three and five minutes, including the present minute. Each window also gets its share of idle minutes. Windows stay inside one participant’s block. Missing minutes shorten a window. A single observation has zero spread. Total inputs = 10 + 2 × (10 × 2 + 1) = 52.</li>
+<li>
+<strong>Personal scaling.</strong> For each of the 52 features, save the mean and standard deviation of that person’s calibration minutes. A z-score is (current value − personal mean) / personal standard deviation. Spread below 0.000000001 or non-finite spread uses a divisor of 1. Calibration lets the same count mean something different for a slow typist and a fast typist.</li>
+<li>
+<strong>Outputs.</strong> Notebook 2 writes raw, calibration-scaled and whole-neutral-block-scaled versions, each 2,655 × 66 columns including identifiers, labels and flags. Only the calibration version feeds the main models. The other versions test the effect of scaling.</li>
+</ol>
+<h3>Encode the answers and split the observations</h3>
+<p>Encoding means representing an answer in the form the algorithm uses. The condition codes map to the class names neutral, interruptions and time_pressure. A separate two-class comparison maps I and T to 1 and N to 0. All 52 inputs are numeric, so no one-hot encoding (a separate indicator for each category) is needed.</p>
+<p>For load, compare each block rating with the median, the middle value of the person’s three ratings. A strictly greater score is high and a tie is low. Then copy the label to the block’s minutes. This gives 23 high and 52 low blocks. Two people have no high block. An alternative uses the median of all 75 blocks (5.7), giving 37 high and 38 low. Counting blocks once prevents a longer block from having more say in the threshold.</p>
+<p>The main train/test split is <strong>leave-one-subject-out (LOSO) cross-validation</strong>. A fold is one round of training and testing. Train on 24 people and test on the 25th, repeating until everyone has been the test person. The test person supplies their own earlier calibration minutes, as a new app user would. For comparison, shuffled stratified 10-fold cross-validation divides minutes into ten parts with similar class proportions. That split can put adjacent minutes from one person in both parts.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/notebooks/01_eda.ipynb">ml/notebooks/01_eda.ipynb</a> · <a href="../ml/notebooks/02_features.ipynb">ml/notebooks/02_features.ipynb</a> · <a href="../shared/features.py">shared/features.py</a> · <a href="../shared/models/features.json">shared/models/features.json</a> · <a href="../ml/reports/load_labels_per_block.csv">ml/reports/load_labels_per_block.csv</a>
+</p>
+</section>
+<section id="training" aria-labelledby="training-title">
+<h2 id="training-title"><span class="secnum">04</span>Model training</h2>
+<p>Notebook 3 trains classifiers, algorithms that assign a row to a named class. It runs the same candidate families for working condition and self-rated load. A majority baseline always guesses the most common training class. It shows how much performance can come from the class mix alone.</p>
+<h3>The five candidates</h3>
+<p>A hyperparameter is a training choice set outside the learning algorithm. A grid search tries each combination in a list. The notebook keeps the lists short because it repeats the search for each held-out fold. Class weighting gives observations from less common classes greater weight during fitting. Every candidate except the majority baseline uses balanced class weights.</p>
+<div class="tablewrap">
+<table class="">
+<caption>Models and the actual search grids</caption>
+<thead>
+<tr>
+<th scope="col">Candidate</th>
+<th scope="col">How it works</th>
+<th scope="col">Settings used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Majority (DummyClassifier)</th>
+<td>Count training labels and always return the most frequent.</td>
+<td>strategy = most_frequent. No tuning.</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>Combine weighted features into class scores and convert them to probabilities. A linear model makes a simple reference point.</td>
+<td>StandardScaler subtracts the training mean and divides by the training spread for each feature. C ∈ {0.01, 0.1, 1}. Smaller C penalises large weights more. Maximum 2,000 fitting iterations.</td>
+</tr>
+<tr>
+<th scope="row">Random forest</th>
+<td>Many decision trees learn branching tests on the features. Their combined predictions allow nonlinear relationships.</td>
+<td>200 trees. Try min_samples_leaf ∈ {1, 5, 20}, the minimum training examples in an end node. Seed 42 fixes the random choices.</td>
+</tr>
+<tr>
+<th scope="row">LightGBM</th>
+<td>Gradient boosting builds trees one after another to reduce the errors left by earlier trees.</td>
+<td>200 rounds, learning rate 0.05. Try num_leaves ∈ {7, 31} and min_child_samples ∈ {20, 50}. These control tree size and the minimum examples in a leaf. Seed 42.</td>
+</tr>
+<tr>
+<th scope="row">Support vector machine (SVM)</th>
+<td>Find a boundary separating classes. Its radial basis function (RBF) kernel, a way of measuring similarity, lets nearby examples influence each other, producing a curved boundary.</td>
+<td>StandardScaler, RBF kernel, gamma = scale (width set from the data), C ∈ {0.1, 1, 10}. Seed 42. Probability fitting is enabled for an SVM only on the export path.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>How training picked two winners</h3>
+<ol>
+<li>For each held-out person, the notebook searches on the other 24 people. Inside that training set it uses five GroupKFold partitions, groups of rows that keep each person together. In the separate random experiment it uses five shuffled, stratified inner folds. Scalers run inside their model pipelines, so they learn their parameters from the training partition.</li>
+<li>The search maximises macro-F1. Precision measures how often predictions of a class are right. Recall measures how many true members of that class are found. F1 combines both, and macro-F1 gives classes equal weight. Selecting on this score keeps the largest class from deciding the entire comparison.</li>
+<li>For each target, choose the learned model with the highest mean outer LOSO macro-F1. The main load target was fixed in advance as the per-person median, matching the app’s personal use. The winners were random forest for condition (0.398) and logistic regression for load (0.472). The load model’s selection criterion matters when reading its accuracy.</li>
+<li>Run a new five-fold grouped search across all 2,243 modelling rows, then refit the winning pipeline on all of them. The exported forest has 200 trees and a minimum leaf of 5. The exported load pipeline uses standard scaling and C = 0.1. Each training fold could have chosen different parameters.</li>
+<li>Joblib serialises each fitted pipeline, meaning it writes an object that the app can load. Notebook 3 also saves the feature order, class order, parameters, versions and a human-readable model card. The forest’s probability columns are interruptions, neutral, time_pressure. The load model’s columns are high, low. The app looks up high by name.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/notebooks/03_models.ipynb">ml/notebooks/03_models.ipynb</a> · <a href="../shared/models/features.json">shared/models/features.json</a> · <a href="../shared/models/model_card.md">shared/models/model_card.md</a> · <a href="../requirements.txt">requirements.txt</a>
+</p>
+</section>
+<section id="evaluation" aria-labelledby="evaluation-title">
+<h2 id="evaluation-title"><span class="secnum">05</span>Testing and evaluation</h2>
+<p>The main question is how well the method works for a person held out of training. On that test, the condition forest scores <strong>0.398 macro-F1</strong> against <strong>0.197</strong> for the majority baseline. The load model scores <strong>0.472</strong> against <strong>0.437</strong>, but its balanced accuracy is only <strong>0.520</strong>. These are results for notebook predictions, before the app’s smoothing, score boost or alert rules.</p>
+<div class="tablewrap">
+<table class="">
+<caption>Read the metrics</caption>
+<thead>
+<tr>
+<th scope="col">Measure</th>
+<th scope="col">How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Accuracy</th>
+<td>Correct predictions divided by all predictions. A large class can dominate the result.</td>
+</tr>
+<tr>
+<th scope="row">Precision for a class</th>
+<td>Correct predictions of that class divided by all predictions of that class. For example, of the predicted interruptions, how many really came from the interruption block?</td>
+</tr>
+<tr>
+<th scope="row">Recall for a class</th>
+<td>Correct predictions of that class divided by its true examples. For example, of all actual interruption minutes, how many were recognised?</td>
+</tr>
+<tr>
+<th scope="row">F1 and macro-F1</th>
+<td>F1 = 2 × precision × recall / (precision + recall). The code takes the mean of class F1 values present in truth or predictions within each fold and uses 0 for undefined F1 values.</td>
+</tr>
+<tr>
+<th scope="row">Balanced accuracy</th>
+<td>The mean recall of the true classes present in that fold. With both load classes present, a constant guess gives 0.5. Some people have only one true load class, which affects the fold average.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>All score tables below give mean ± sample standard deviation across folds, rounded to three decimal places. Each held-out person counts once in the LOSO mean. A value of 0.422 means 42.2%. The matrices below instead pool all held-out minutes, so longer recordings have more weight there.</p>
+<div class="tablewrap">
+<table class="scores">
+<caption>Working condition · all five candidates</caption>
+<thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">Validation</th>
+<th scope="col">Accuracy</th>
+<th scope="col">Balanced accuracy</th>
+<th scope="col">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Majority baseline</th>
+<td>LOSO</td>
+<td>0.421 ± 0.051</td>
+<td>0.333 ± 0.000</td>
+<td>0.197 ± 0.018</td>
+</tr>
+<tr>
+<th scope="row">Majority baseline</th>
+<td>Random 10-fold</td>
+<td>0.424 ± 0.001</td>
+<td>0.333 ± 0.000</td>
+<td>0.198 ± 0.000</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>LOSO</td>
+<td>0.386 ± 0.107</td>
+<td>0.396 ± 0.099</td>
+<td>0.350 ± 0.103</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>Random 10-fold</td>
+<td>0.446 ± 0.029</td>
+<td>0.454 ± 0.032</td>
+<td>0.438 ± 0.028</td>
+</tr>
+<tr>
+<th scope="row">Random forest</th>
+<td>LOSO</td>
+<td>0.422 ± 0.120</td>
+<td>0.433 ± 0.106</td>
+<td>0.398 ± 0.103</td>
+</tr>
+<tr>
+<th scope="row">Random forest</th>
+<td>Random 10-fold</td>
+<td>0.823 ± 0.039</td>
+<td>0.824 ± 0.039</td>
+<td>0.820 ± 0.039</td>
+</tr>
+<tr>
+<th scope="row">LightGBM</th>
+<td>LOSO</td>
+<td>0.402 ± 0.118</td>
+<td>0.412 ± 0.105</td>
+<td>0.380 ± 0.106</td>
+</tr>
+<tr>
+<th scope="row">LightGBM</th>
+<td>Random 10-fold</td>
+<td>0.848 ± 0.031</td>
+<td>0.848 ± 0.030</td>
+<td>0.846 ± 0.031</td>
+</tr>
+<tr>
+<th scope="row">SVM (RBF)</th>
+<td>LOSO</td>
+<td>0.413 ± 0.121</td>
+<td>0.410 ± 0.106</td>
+<td>0.385 ± 0.116</td>
+</tr>
+<tr>
+<th scope="row">SVM (RBF)</th>
+<td>Random 10-fold</td>
+<td>0.665 ± 0.027</td>
+<td>0.669 ± 0.025</td>
+<td>0.660 ± 0.027</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tablewrap">
+<table class="scores">
+<caption>Self-rated load · primary per-person median label</caption>
+<thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">Validation</th>
+<th scope="col">Accuracy</th>
+<th scope="col">Balanced accuracy</th>
+<th scope="col">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Majority baseline</th>
+<td>LOSO</td>
+<td>0.665 ± 0.120</td>
+<td>0.540 ± 0.138</td>
+<td>0.437 ± 0.171</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>LOSO</td>
+<td>0.537 ± 0.142</td>
+<td>0.520 ± 0.113</td>
+<td>0.472 ± 0.130</td>
+</tr>
+<tr>
+<th scope="row">Random forest</th>
+<td>LOSO</td>
+<td>0.564 ± 0.148</td>
+<td>0.507 ± 0.133</td>
+<td>0.457 ± 0.109</td>
+</tr>
+<tr>
+<th scope="row">LightGBM</th>
+<td>LOSO</td>
+<td>0.557 ± 0.158</td>
+<td>0.500 ± 0.138</td>
+<td>0.457 ± 0.119</td>
+</tr>
+<tr>
+<th scope="row">SVM (RBF)</th>
+<td>LOSO</td>
+<td>0.515 ± 0.155</td>
+<td>0.472 ± 0.153</td>
+<td>0.427 ± 0.123</td>
+</tr>
+<tr>
+<th scope="row">Majority baseline</th>
+<td>Random 10-fold</td>
+<td>0.664 ± 0.001</td>
+<td>0.500 ± 0.000</td>
+<td>0.399 ± 0.001</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>Random 10-fold</td>
+<td>0.586 ± 0.030</td>
+<td>0.569 ± 0.033</td>
+<td>0.561 ± 0.032</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The forest’s condition accuracy is 0.422 versus 0.421 for the baseline. Its larger macro-F1 gain shows that it recognises more than the largest class. Randomly mixing minutes raises its macro-F1 to 0.820. The random split shares participants and nearby activity histories across train and test, so it answers an easier question. For load, logistic regression has lower ordinary accuracy than the majority baseline (0.537 versus 0.665).</p>
+<h3>Confusion matrices and class recall</h3>
+<p>Each row below represents the true condition or load. Read across to see where the model assigned those minutes. Each cell is a fraction of its true row, rounded to two decimals as in the saved plots. The diagonal gives pooled recall per class. Rounding can make a row sum to 1.01.</p>
+<div class="tablewrap">
+<table class="matrix">
+<caption>Condition forest · pooled LOSO test minutes</caption>
+<thead>
+<tr>
+<th scope="col">True ↓ / predicted →</th>
+<th scope="col">Neutral</th>
+<th scope="col">Interruptions</th>
+<th scope="col">Time pressure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Neutral</th>
+<td>0.60</td>
+<td>0.23</td>
+<td>0.17</td>
+</tr>
+<tr>
+<th scope="row">Interruptions</th>
+<td>0.29</td>
+<td>0.40</td>
+<td>0.32</td>
+</tr>
+<tr>
+<th scope="row">Time pressure</th>
+<td>0.36</td>
+<td>0.36</td>
+<td>0.28</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tablewrap">
+<table class="matrix">
+<caption>Load logistic regression · pooled LOSO test minutes</caption>
+<thead>
+<tr>
+<th scope="col">True ↓ / predicted →</th>
+<th scope="col">Low</th>
+<th scope="col">High</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Low</th>
+<td>0.57</td>
+<td>0.43</td>
+</tr>
+<tr>
+<th scope="row">High</th>
+<td>0.54</td>
+<td>0.46</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The forest recognises about 28% of actual time-pressure minutes. Its two other guesses are equally common at the displayed precision. The load model recognises about 46% of true high-load minutes.</p>
+<details class="more">
+<summary>Condition forest · random 10-fold comparison</summary>
+<div>
+<div class="tablewrap">
+<table class="matrix">
+<caption>Pooled random-fold predictions</caption>
+<thead>
+<tr>
+<th scope="col">True ↓ / predicted →</th>
+<th scope="col">Neutral</th>
+<th scope="col">Interruptions</th>
+<th scope="col">Time pressure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Neutral</th>
+<td>0.90</td>
+<td>0.07</td>
+<td>0.04</td>
+</tr>
+<tr>
+<th scope="row">Interruptions</th>
+<td>0.11</td>
+<td>0.82</td>
+<td>0.07</td>
+</tr>
+<tr>
+<th scope="row">Time pressure</th>
+<td>0.11</td>
+<td>0.13</td>
+<td>0.76</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<p class="verify">
+<b>TODO: verify</b> · Exact per-class and macro precision, unrounded per-class recall and integer confusion counts. Notebook 3 computes predictions in memory and saves fold scores and rounded, row-normalised plots. The CSVs do not contain the prediction rows or the precision column. With the source data restored, run Notebook 3 and use the following in its kernel to obtain the pooled values for both models.</p>
+<pre>
+<code>from sklearn.metrics import classification_report, confusion_matrix
+
+runs = [
+    (condition_predictions[(BEST_CONDITION_MODEL, &quot;loso&quot;)], CONDITION_CLASSES),
+    (load_predictions[(MAIN_LOAD_LABEL, BEST_LOAD_MODEL, &quot;loso&quot;)], [&quot;low&quot;, &quot;high&quot;]),
+]
+for predictions, labels in runs:
+    truth, guess = predictions[&quot;true&quot;], predictions[&quot;predicted&quot;]
+    print(classification_report(truth, guess, labels=labels, digits=4, zero_division=0))
+    print(confusion_matrix(truth, guess, labels=labels))</code>
+</pre>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/notebooks/03_models.ipynb">ml/notebooks/03_models.ipynb</a> · <a href="../ml/reports/condition_results.csv">ml/reports/condition_results.csv</a> · <a href="../ml/reports/load_results.csv">ml/reports/load_results.csv</a> · <a href="../ml/reports/condition_confusion_loso.png">ml/reports/condition_confusion_loso.png</a> · <a href="../ml/reports/load_confusion_loso.png">ml/reports/load_confusion_loso.png</a> · <a href="../ml/reports/condition_confusion_random.png">ml/reports/condition_confusion_random.png</a>
+</p>
+<h3>What the additional experiments show</h3>
+<p>An <strong>ablation</strong> changes or removes part of the input and reruns evaluation. With one-minute features alone, condition macro-F1 is 0.340. Adding five-minute history reaches 0.392, and using both windows gives 0.398. Unscaled inputs reach 0.403 with greater variation across people. The whole-neutral-block baseline reaches 0.518 but uses condition and later information unavailable during normal use. This is data leakage.</p>
+<details class="more">
+<summary>All ten condition ablations</summary>
+<div>
+<div class="tablewrap">
+<table class="">
+<caption>Condition forest · LOSO</caption>
+<thead>
+<tr>
+<th scope="col">Variant</th>
+<th scope="col">Inputs</th>
+<th scope="col">Accuracy</th>
+<th scope="col">Balanced accuracy</th>
+<th scope="col">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">all features (main)</th>
+<td>52</td>
+<td>0.422 ± 0.120</td>
+<td>0.433 ± 0.106</td>
+<td>0.398 ± 0.103</td>
+</tr>
+<tr>
+<th scope="row">keyboard only</th>
+<td>25</td>
+<td>0.334 ± 0.113</td>
+<td>0.340 ± 0.107</td>
+<td>0.315 ± 0.097</td>
+</tr>
+<tr>
+<th scope="row">mouse only</th>
+<td>15</td>
+<td>0.405 ± 0.115</td>
+<td>0.412 ± 0.113</td>
+<td>0.380 ± 0.101</td>
+</tr>
+<tr>
+<th scope="row">app switches only</th>
+<td>5</td>
+<td>0.368 ± 0.081</td>
+<td>0.366 ± 0.074</td>
+<td>0.349 ± 0.069</td>
+</tr>
+<tr>
+<th scope="row">without app switches</th>
+<td>47</td>
+<td>0.401 ± 0.119</td>
+<td>0.417 ± 0.103</td>
+<td>0.381 ± 0.101</td>
+</tr>
+<tr>
+<th scope="row">raw (no normalisation)</th>
+<td>52</td>
+<td>0.432 ± 0.137</td>
+<td>0.427 ± 0.131</td>
+<td>0.403 ± 0.136</td>
+</tr>
+<tr>
+<th scope="row">normalised on whole neutral block (leaky)</th>
+<td>52</td>
+<td>0.538 ± 0.107</td>
+<td>0.556 ± 0.096</td>
+<td>0.518 ± 0.103</td>
+</tr>
+<tr>
+<th scope="row">1-min features only</th>
+<td>10</td>
+<td>0.358 ± 0.101</td>
+<td>0.371 ± 0.095</td>
+<td>0.340 ± 0.096</td>
+</tr>
+<tr>
+<th scope="row">1-min + 3-min windows</th>
+<td>31</td>
+<td>0.400 ± 0.110</td>
+<td>0.411 ± 0.105</td>
+<td>0.377 ± 0.099</td>
+</tr>
+<tr>
+<th scope="row">1-min + 5-min windows</th>
+<td>31</td>
+<td>0.418 ± 0.123</td>
+<td>0.434 ± 0.108</td>
+<td>0.392 ± 0.107</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<p>The forest beats the majority model on macro-F1 for all 25 held-out people. Individual scores range from 0.239 (PP20) to 0.574 (PP13). The alternative overall-median load target favours the SVM by macro-F1 (0.442). The binary stressed comparison groups I and T together. Its calibrated forest gets 0.671 accuracy under LOSO and 0.896 under random folds.</p>
+<details class="more">
+<summary>Alternative load target and binary stressed experiments</summary>
+<div>
+<div class="tablewrap">
+<table class="scores">
+<caption>Load · overall median label</caption>
+<thead>
+<tr>
+<th scope="col">Model</th>
+<th scope="col">Validation</th>
+<th scope="col">Accuracy</th>
+<th scope="col">Balanced accuracy</th>
+<th scope="col">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Majority baseline</th>
+<td>LOSO</td>
+<td>0.234 ± 0.289</td>
+<td>0.240 ± 0.255</td>
+<td>0.151 ± 0.173</td>
+</tr>
+<tr>
+<th scope="row">Logistic regression</th>
+<td>LOSO</td>
+<td>0.455 ± 0.210</td>
+<td>0.476 ± 0.198</td>
+<td>0.353 ± 0.157</td>
+</tr>
+<tr>
+<th scope="row">Random forest</th>
+<td>LOSO</td>
+<td>0.634 ± 0.261</td>
+<td>0.630 ± 0.244</td>
+<td>0.433 ± 0.174</td>
+</tr>
+<tr>
+<th scope="row">LightGBM</th>
+<td>LOSO</td>
+<td>0.603 ± 0.248</td>
+<td>0.608 ± 0.227</td>
+<td>0.406 ± 0.139</td>
+</tr>
+<tr>
+<th scope="row">SVM (RBF)</th>
+<td>LOSO</td>
+<td>0.584 ± 0.207</td>
+<td>0.590 ± 0.199</td>
+<td>0.442 ± 0.158</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tablewrap">
+<table class="">
+<caption>Stressed (I/T) versus neutral</caption>
+<thead>
+<tr>
+<th scope="col">Input and split</th>
+<th scope="col">Model</th>
+<th scope="col">Accuracy</th>
+<th scope="col">Balanced accuracy</th>
+<th scope="col">Macro-F1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Calibration-scaled · LOSO</th>
+<td>Majority baseline</td>
+<td>0.718 ± 0.040</td>
+<td>0.500 ± 0.000</td>
+<td>0.418 ± 0.013</td>
+</tr>
+<tr>
+<th scope="row">Calibration-scaled · LOSO</th>
+<td>Random forest</td>
+<td>0.671 ± 0.129</td>
+<td>0.646 ± 0.126</td>
+<td>0.623 ± 0.124</td>
+</tr>
+<tr>
+<th scope="row">Calibration-scaled · random</th>
+<td>Majority baseline</td>
+<td>0.719 ± 0.001</td>
+<td>0.500 ± 0.000</td>
+<td>0.418 ± 0.000</td>
+</tr>
+<tr>
+<th scope="row">Calibration-scaled · random</th>
+<td>Random forest</td>
+<td>0.896 ± 0.020</td>
+<td>0.875 ± 0.033</td>
+<td>0.872 ± 0.028</td>
+</tr>
+<tr>
+<th scope="row">Raw, incl. calibration · random</th>
+<td>Majority baseline</td>
+<td>0.616 ± 0.002</td>
+<td>0.500 ± 0.000</td>
+<td>0.381 ± 0.001</td>
+</tr>
+<tr>
+<th scope="row">Raw, incl. calibration · random</th>
+<td>Random forest</td>
+<td>0.822 ± 0.017</td>
+<td>0.811 ± 0.015</td>
+<td>0.812 ± 0.017</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</details>
+<p>Exploratory data analysis (EDA) checks the measurements before modelling. Notebook 1 uses a Kruskal–Wallis rank test across minutes and a Friedman rank test on the same people across conditions. Bonferroni correction adjusts for testing 16 features. App changes, right clicks and letters typed pass the adjusted Friedman threshold of 0.05. Neutral had the strictly lowest effort rating for only 13 of 25 people.</p>
+<p>SHAP (Shapley Additive Explanations) assigns parts of a model output to its inputs. Notebook 3 explains 500 sampled rows and uses 100 reference rows for the non-tree pipeline. Five-minute mean clicks rank first for both models. Five-minute keystroke and scroll variability come next for condition. These rankings describe what the fitted models use. They cannot establish that clicking causes pressure.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/reports/condition_ablations.csv">ml/reports/condition_ablations.csv</a> · <a href="../ml/reports/condition_per_participant.csv">ml/reports/condition_per_participant.csv</a> · <a href="../ml/reports/stressed_results.csv">ml/reports/stressed_results.csv</a> · <a href="../ml/reports/eda_feature_tests.csv">ml/reports/eda_feature_tests.csv</a> · <a href="../ml/reports/condition_shap_summary.png">ml/reports/condition_shap_summary.png</a> · <a href="../ml/reports/load_shap_summary.png">ml/reports/load_shap_summary.png</a>
+</p>
+<h3>Software checks on this checkout</h3>
+<p>A Windows run of the automated software tests passed 207 tests, with one warning. One additional test that opens a real Windows dialog for a second was deselected. The run covered shared feature calculations, model loading, decisions, consent, extension logic, storage, privacy, reports, menus and server routes. Both saved model pipelines also loaded locally and accepted all 52 inputs in the specified order. These checks exercise software behaviour. The predictive scores above come from the saved research run.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../tests/test_engine.py">tests/test_engine.py</a> · <a href="../tests/test_features.py">tests/test_features.py</a> · <a href="../tests/test_privacy.py">tests/test_privacy.py</a> · <a href="../tests/test_windows_platform.py">tests/test_windows_platform.py</a>
+</p>
+</section>
+<section id="architecture" aria-labelledby="architecture-title">
+<h2 id="architecture-title"><span class="secnum">06</span>Building the app</h2>
+<p>Start with the research path. A Jupyter notebook is a document containing executable code and its recorded output. Notebooks 1–3 turn a workbook into a trained model and a specification for its inputs. The desktop app can then load those files directly on another computer.</p>
+<h3>How the project was assembled</h3>
+<div class="tablewrap">
+<table class="">
+<caption>Milestones in repository history</caption>
+<thead>
+<tr>
+<th scope="col">Stage</th>
+<th scope="col">What was added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Foundation · a653c67 → 4a4a4ab</th>
+<td>Project brief, configuration and dependencies, then shared/features.py, followed by the notebooks, reports and model exports.</td>
+</tr>
+<tr>
+<th scope="row">Desktop agent · 87b5a5b</th>
+<td>The macOS agent joined input counts, personal calibration, inference (running a trained model), timed suggestions, feedback and local storage.</td>
+</tr>
+<tr>
+<th scope="row">Local web features · 82d2bbd → cd2499d</th>
+<td>A local service added browser categories and reports. The extension supplied tab time. React then provided the dashboard screens.</td>
+</tr>
+<tr>
+<th scope="row">Checks and refinements · de062d3 → 483393a</th>
+<td>Tests and docs, a live diagnostic view, exclusions for Commit and lock-screen time, and category corrections for apps and sites.</td>
+</tr>
+<tr>
+<th scope="row">Windows and current Home · 3a160ea → d76d902</th>
+<td>Windows process tracking, manual DND, tray controls, operating-system-specific defaults and setup guidance. Home gained a continuous two-day timeline and time-of-day greetings.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>How the running parts connect</h3>
+<ol class="pipeline">
+<li>
+<b>Measure</b>
+<span>Keyboard/mouse events and foreground app samples</span>
+</li>
+<li>
+<b>Predict</b>
+<span>Minute engine → shared features → two saved models</span>
+</li>
+<li>
+<b>Act</b>
+<span>Decision rules → DND, break or check-in dialog</span>
+</li>
+<li>
+<b>Review</b>
+<span>Local database → dashboard and weekly reports</span>
+</li>
+</ol>
+<p>The desktop agent is one main Python process. Its menu runs on the main thread. A thread is a separate stream of work inside a process. The input listeners, app sampler, minute loop, local web service and alert worker can therefore do their jobs while a dialog is waiting. On Windows a helper process draws each dialog. The browser extension feeds website time into storage through the local service and the website categoriser. The database connects these two paths for reporting.</p>
+<div class="tablewrap">
+<table class="">
+<caption>Technology stack</caption>
+<thead>
+<tr>
+<th scope="col">Layer</th>
+<th scope="col">Technology and job</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Research</th>
+<td>Python, pandas and NumPy for tables and numerical work. openpyxl reads Excel, SciPy runs statistical tests, scikit-learn and LightGBM fit models, Matplotlib draws plots, SHAP explains predictions, joblib saves models.</td>
+</tr>
+<tr>
+<th scope="row">Desktop</th>
+<td>pynput listens for input. PyObjC/Cocoa and rumps handle macOS app lookup and the menu bar. Windows uses pywin32 and psutil for processes, pystray and Pillow for its icon, Tk for dialogs and winotify for notifications.</td>
+</tr>
+<tr>
+<th scope="row">Data and service</th>
+<td>SQLite is a database stored in one file. platformdirs chooses its OS-specific location, PyYAML reads defaults and keyring uses the OS credential store. FastAPI defines the local application programming interface (API), the named requests components use to talk. Uvicorn runs that service. ReportLab writes PDF documents.</td>
+</tr>
+<tr>
+<th scope="row">Web interface</th>
+<td>The Chrome Manifest V3 extension uses JavaScript and browser tabs, idle, alarms and storage interfaces. React builds the dashboard from reusable screen components. Vite bundles it into ordinary HTML, CSS and JavaScript files served by the Python service.</td>
+</tr>
+<tr>
+<th scope="row">Tests</th>
+<td>pytest runs the Python suite. HTTPX under FastAPI’s test client exercises routes in-process. Node runs the extension’s pure JavaScript helpers.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>What the database remembers</h3>
+<div class="tablewrap">
+<table class="">
+<caption>The nine SQLite tables in agent/storage.py</caption>
+<thead>
+<tr>
+<th scope="col">Table</th>
+<th scope="col">Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">minutes</th>
+<td>One timestamped mode and dominant category. Eligible predicted minutes also have ordered, normalised feature values, smoothed condition, current class probabilities and load score.</td>
+</tr>
+<tr>
+<th scope="row">app_time / web_time</th>
+<td>Per-app seconds with a program name and category. Website rows contain seconds and category with an optional domain. Private/no-detail time uses a missing domain.</td>
+</tr>
+<tr>
+<th scope="row">alerts / checkins</th>
+<td>An alert has a reason, action and optional thumbs feedback. Check-ins store a timestamp and a 1–5 rating.</td>
+</tr>
+<tr>
+<th scope="row">title_cache</th>
+<td>A salted hash, category and creation time. A hash is a one-way fingerprint. A salt is a random installation-specific value mixed into it.</td>
+</tr>
+<tr>
+<th scope="row">domain_rules / private_domains</th>
+<td>User corrections used in future website classification and domains the user has asked to hide from time records.</td>
+</tr>
+<tr>
+<th scope="row">settings</th>
+<td>Named values encoded as JSON, a structured text format. These include preferences, pairing token, consent, calibration progress and cooldown state. The provider key goes to the OS credential store.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/main.py">agent/main.py</a> · <a href="../agent/storage.py">agent/storage.py</a> · <a href="../server/app.py">server/app.py</a> · <a href="../dashboard/vite.config.js">dashboard/vite.config.js</a> · <a href="../extension/manifest.json">extension/manifest.json</a>
+</p>
+<h3>Folder and file guide</h3>
+<p>Expand a folder for the role of each original tracked file. Paths open the source when this guide is kept in the repository. The generated dashboard/dist/ bundle, third-party packages in node_modules/ and venv/, and local test caches are build or environment outputs.</p>
+<details class="more">
+<summary>Project settings and entry documentation (5 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../.gitignore">.gitignore</a>
+</dt>
+<dd>Excludes the virtual environment, private/local data, databases, local secrets, build products and private model exports.</dd>
+<dt>
+<code>README.md</code> (original project specification)
+</dt>
+<dd>The project brief, build phases, research plan, system design, study protocol, future ideas and setup notes. The implementation and saved outputs establish what shipped.</dd>
+<dt>
+<a href="../config/default.yaml">config/default.yaml</a>
+</dt>
+<dd>Default settings for timing, load, alerts, consent-dependent categorisation, domains, app names, reports and retention. YAML is a text format for named settings.</dd>
+<dt>
+<a href="../pytest.ini">pytest.ini</a>
+</dt>
+<dd>Tells pytest to discover tests under tests/ and import packages from the project root.</dd>
+<dt>
+<a href="../requirements.txt">requirements.txt</a>
+</dt>
+<dd>Pinned Python dependencies for research, tests and runtime. Platform markers install the appropriate Windows or macOS packages.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Research notebooks and data guide (5 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../ml/README.md">ml/README.md</a>
+</dt>
+<dd>The data dictionary, workbook choices, cleaning audit, feature mapping and notebook instructions.</dd>
+<dt>
+<a href="../ml/notebooks/01_eda.ipynb">ml/notebooks/01_eda.ipynb</a>
+</dt>
+<dd>Loads and cleans the workbooks, joins surveys, tests feature differences and saves the clean minute table plus EDA evidence.</dd>
+<dt>
+<a href="../ml/notebooks/02_features.ipynb">ml/notebooks/02_features.ipynb</a>
+</dt>
+<dd>Maps SWELL fields to agent counts, builds the 52 features, defines labels and saves three scaling variants and block labels.</dd>
+<dt>
+<a href="../ml/notebooks/03_models.ipynb">ml/notebooks/03_models.ipynb</a>
+</dt>
+<dd>Tunes and evaluates the candidates, runs ablations and SHAP explanations and exports the two winners, schema, charts and scores.</dd>
+<dt>
+<a href="../ml/notebooks/04_own_data.ipynb">ml/notebooks/04_own_data.ipynb</a>
+</dt>
+<dd>Conditionally evaluates transfer to study participants and developer personal models. Its saved execution skips analysis because there are no study files.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Research tables and figures (25 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../ml/reports/condition_ablations.csv">ml/reports/condition_ablations.csv</a>
+</dt>
+<dd>Ten condition-input/scaling variants with feature counts and fold score summaries.</dd>
+<dt>
+<a href="../ml/reports/condition_confusion_loso.png">ml/reports/condition_confusion_loso.png</a>
+</dt>
+<dd>Pooled row-normalised condition errors when testing a new person.</dd>
+<dt>
+<a href="../ml/reports/condition_confusion_random.png">ml/reports/condition_confusion_random.png</a>
+</dt>
+<dd>Condition matrix for the random 10-fold comparison.</dd>
+<dt>
+<a href="../ml/reports/condition_loso_vs_random.csv">ml/reports/condition_loso_vs_random.csv</a>
+</dt>
+<dd>Side-by-side condition results and the change in macro-F1 when minutes are randomly mixed.</dd>
+<dt>
+<a href="../ml/reports/condition_loso_vs_random.png">ml/reports/condition_loso_vs_random.png</a>
+</dt>
+<dd>Chart of macro-F1 by model under the two splits.</dd>
+<dt>
+<a href="../ml/reports/condition_per_participant.csv">ml/reports/condition_per_participant.csv</a>
+</dt>
+<dd>Per-person macro-F1, balanced accuracy, accuracy and the majority macro-F1 reference.</dd>
+<dt>
+<a href="../ml/reports/condition_per_participant.png">ml/reports/condition_per_participant.png</a>
+</dt>
+<dd>Condition macro-F1 of each held-out participant alongside the baseline.</dd>
+<dt>
+<a href="../ml/reports/condition_results.csv">ml/reports/condition_results.csv</a>
+</dt>
+<dd>Condition metrics for five candidates and both validation schemes.</dd>
+<dt>
+<a href="../ml/reports/condition_shap_interruptions.png">ml/reports/condition_shap_interruptions.png</a>
+</dt>
+<dd>Shows how the sampled feature values contribute to the interruptions class of the condition model.</dd>
+<dt>
+<a href="../ml/reports/condition_shap_neutral.png">ml/reports/condition_shap_neutral.png</a>
+</dt>
+<dd>Shows how the sampled feature values contribute to the neutral class of the condition model.</dd>
+<dt>
+<a href="../ml/reports/condition_shap_summary.png">ml/reports/condition_shap_summary.png</a>
+</dt>
+<dd>Ranks overall feature contributions in the fitted condition model.</dd>
+<dt>
+<a href="../ml/reports/condition_shap_time_pressure.png">ml/reports/condition_shap_time_pressure.png</a>
+</dt>
+<dd>Shows how the sampled feature values contribute to the time pressure class of the condition model.</dd>
+<dt>
+<a href="../ml/reports/eda_boxplots_by_condition.png">ml/reports/eda_boxplots_by_condition.png</a>
+</dt>
+<dd>Box plots showing the distributions of the 16 interaction features by work condition.</dd>
+<dt>
+<a href="../ml/reports/eda_feature_tests.csv">ml/reports/eda_feature_tests.csv</a>
+</dt>
+<dd>Per-condition medians and the original and corrected significance tests on the 16 measurements.</dd>
+<dt>
+<a href="../ml/reports/eda_questionnaire_by_condition.png">ml/reports/eda_questionnaire_by_condition.png</a>
+</dt>
+<dd>Distributions of block effort and stress ratings by work condition.</dd>
+<dt>
+<a href="../ml/reports/eda_questionnaire_per_block.csv">ml/reports/eda_questionnaire_per_block.csv</a>
+</dt>
+<dd>The 75 distinct working-block questionnaire records.</dd>
+<dt>
+<a href="../ml/reports/eda_rows_per_participant.csv">ml/reports/eda_rows_per_participant.csv</a>
+</dt>
+<dd>Counts of cleaned N, I, T and R minutes for each person.</dd>
+<dt>
+<a href="../ml/reports/eda_rows_per_participant.png">ml/reports/eda_rows_per_participant.png</a>
+</dt>
+<dd>Cleaned minute counts by participant and condition.</dd>
+<dt>
+<a href="../ml/reports/load_confusion_loso.png">ml/reports/load_confusion_loso.png</a>
+</dt>
+<dd>Pooled row-normalised low/high errors for the primary load target.</dd>
+<dt>
+<a href="../ml/reports/load_labels_per_block.csv">ml/reports/load_labels_per_block.csv</a>
+</dt>
+<dd>Block effort ratings and both low/high target definitions.</dd>
+<dt>
+<a href="../ml/reports/load_results.csv">ml/reports/load_results.csv</a>
+</dt>
+<dd>Scores for the two definitions of load and the extra random-fold comparisons.</dd>
+<dt>
+<a href="../ml/reports/load_shap_high.png">ml/reports/load_shap_high.png</a>
+</dt>
+<dd>Shows how the sampled feature values contribute to the high class of the load model.</dd>
+<dt>
+<a href="../ml/reports/load_shap_low.png">ml/reports/load_shap_low.png</a>
+</dt>
+<dd>Shows how the sampled feature values contribute to the low class of the load model.</dd>
+<dt>
+<a href="../ml/reports/load_shap_summary.png">ml/reports/load_shap_summary.png</a>
+</dt>
+<dd>Ranks overall feature contributions in the fitted load model.</dd>
+<dt>
+<a href="../ml/reports/stressed_results.csv">ml/reports/stressed_results.csv</a>
+</dt>
+<dd>Binary stressed comparison, including a raw-feature experiment that puts calibration minutes back.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Shared inputs and trained models (7 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../shared/README.md">shared/README.md</a>
+</dt>
+<dd>Documents the shared feature inputs, outputs, use and model artifacts.</dd>
+<dt>
+<a href="../shared/__init__.py">shared/__init__.py</a>
+</dt>
+<dd>Marks the shared package used in research and in the agent.</dd>
+<dt>
+<a href="../shared/features.py">shared/features.py</a>
+</dt>
+<dd>Defines the seven counts, ratio and idle calculations, time windows, calibration selection, normalisation and final feature order.</dd>
+<dt>
+<a href="../shared/models/condition_model.pkl">shared/models/condition_model.pkl</a>
+</dt>
+<dd>The fitted 200-tree forest inside a scikit-learn pipeline, loaded for three-class condition predictions.</dd>
+<dt>
+<a href="../shared/models/features.json">shared/models/features.json</a>
+</dt>
+<dd>The machine-readable contract containing exact input names and order, class order, calibration length, algorithms, training versions and selected parameters.</dd>
+<dt>
+<a href="../shared/models/load_model.pkl">shared/models/load_model.pkl</a>
+</dt>
+<dd>The fitted standard scaler and logistic regression used to estimate the probability of high effort.</dd>
+<dt>
+<a href="../shared/models/model_card.md">shared/models/model_card.md</a>
+</dt>
+<dd>A generated summary of purpose, training data, scores, model versions and limitations.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Desktop agent and operating systems (25 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../agent/README.md">agent/README.md</a>
+</dt>
+<dd>Describes desktop modules, local storage and running the agent.</dd>
+<dt>
+<a href="../agent/__init__.py">agent/__init__.py</a>
+</dt>
+<dd>Marks agent as an importable Python package.</dd>
+<dt>
+<a href="../agent/actions.py">agent/actions.py</a>
+</dt>
+<dd>Runs one alert dialog flow at a time, controls DND sessions, schedules timers and records user actions.</dd>
+<dt>
+<a href="../agent/app_tracker.py">agent/app_tracker.py</a>
+</dt>
+<dd>Samples the app in front, estimates seconds per app, counts switches and selects the longest-used app and its configured category.</dd>
+<dt>
+<a href="../agent/calibration.py">agent/calibration.py</a>
+</dt>
+<dd>Saves calibration progress across restarts and replaces collected rows with per-feature means and spreads once complete.</dd>
+<dt>
+<a href="../agent/config.py">agent/config.py</a>
+</dt>
+<dd>Resolves a dotted setting such as dnd.mode against stored overrides and the YAML defaults.</dd>
+<dt>
+<a href="../agent/consent.py">agent/consent.py</a>
+</dt>
+<dd>Implements the five consent choices, setup flow, platform-specific permissions and dated consent record.</dd>
+<dt>
+<a href="../agent/decisions.py">agent/decisions.py</a>
+</dt>
+<dd>Tests recent active minutes, cooldowns, quiet hours and calls. Returns a DND decision, break decision or no suggestion and can explain the rule checks.</dd>
+<dt>
+<a href="../agent/detector.py">agent/detector.py</a>
+</dt>
+<dd>Loads the forest, maps probabilities to labels and smooths recent condition predictions.</dd>
+<dt>
+<a href="../agent/devlog.py">agent/devlog.py</a>
+</dt>
+<dd>Keeps a bounded, in-memory list of diagnostic events only while Developer mode is on.</dd>
+<dt>
+<a href="../agent/engine.py">agent/engine.py</a>
+</dt>
+<dd>Coordinates the minute boundary, activity modes, feature history, calibration, inference, decision rules, maintenance and status shared with the interface.</dd>
+<dt>
+<a href="../agent/feature_builder.py">agent/feature_builder.py</a>
+</dt>
+<dd>Reads features.json, buffers the latest raw minutes, chooses the activity mode and calls shared feature and scaling functions.</dd>
+<dt>
+<a href="../agent/feedback.py">agent/feedback.py</a>
+</dt>
+<dd>Asks whether an alert was right and, separately, asks users to rate their current load from 1 to 5.</dd>
+<dt>
+<a href="../agent/keychain.py">agent/keychain.py</a>
+</dt>
+<dd>Reads, sets and deletes the external-provider key through the keyring library and the operating system credential store.</dd>
+<dt>
+<a href="../agent/load_scorer.py">agent/load_scorer.py</a>
+</dt>
+<dd>Loads the load pipeline, computes the live score and refits a personal probability-to-rating mapping from check-ins.</dd>
+<dt>
+<a href="../agent/logger.py">agent/logger.py</a>
+</dt>
+<dd>Separates event counting from the pynput keyboard/mouse listeners. Accumulates numeric totals and active seconds and takes a snapshot each minute.</dd>
+<dt>
+<a href="../agent/main.py">agent/main.py</a>
+</dt>
+<dd>Sets up rotating logs, opens storage and configuration, runs onboarding, loads models, starts workers and dispatches the operating-system menu. Also handles report opening, shutdown and deletion.</dd>
+<dt>
+<a href="../agent/menu_actions.py">agent/menu_actions.py</a>
+</dt>
+<dd>Implements the commands shared by the macOS and Windows menus, including consent changes, pairing, model settings, reporting and recalibration.</dd>
+<dt>
+<a href="../agent/menubar.py">agent/menubar.py</a>
+</dt>
+<dd>Builds the rumps macOS menu, refreshes state and dispatches selected commands.</dd>
+<dt>
+<a href="../agent/platform/__init__.py">agent/platform/__init__.py</a>
+</dt>
+<dd>Chooses macOS or Windows based on the operating system and exposes the selected adapter.</dd>
+<dt>
+<a href="../agent/platform/macos.py">agent/platform/macos.py</a>
+</dt>
+<dd>Reads the frontmost app via NSWorkspace, presents dialogs and notifications through AppleScript, runs Focus Shortcuts and opens settings or links.</dd>
+<dt>
+<a href="../agent/platform/windows.py">agent/platform/windows.py</a>
+</dt>
+<dd>Looks up the foreground process and program description, handles Store app hosts, launches dialogs and toast notifications, and opens notification settings.</dd>
+<dt>
+<a href="../agent/platform/windows_dialog.py">agent/platform/windows_dialog.py</a>
+</dt>
+<dd>Runs one timed Tk dialog in a separate pythonw process and sends the selected button, list item or text back to the agent.</dd>
+<dt>
+<a href="../agent/storage.py">agent/storage.py</a>
+</dt>
+<dd>Creates the SQLite schema, serialises concurrent access with a lock, saves measurements and updates categories, feedback, retention and deletion.</dd>
+<dt>
+<a href="../agent/tray.py">agent/tray.py</a>
+</dt>
+<dd>Draws state icons using Pillow and builds the Windows pystray menu. Long-running dialogs are dispatched off the menu thread.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Server and reports (6 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../server/README.md">server/README.md</a>
+</dt>
+<dd>Describes local routes, heartbeat handling, category selection and reporting.</dd>
+<dt>
+<a href="../server/__init__.py">server/__init__.py</a>
+</dt>
+<dd>Marks the local server package.</dd>
+<dt>
+<a href="../server/app.py">server/app.py</a>
+</dt>
+<dd>Creates the FastAPI routes, validates request bodies and the pairing token, connects dashboard controls to the agent and serves the built dashboard.</dd>
+<dt>
+<a href="../server/categoriser.py">server/categoriser.py</a>
+</dt>
+<dd>Accepts browser time, applies rules, checks a hash cache, limits model calls and writes the resulting category on a background worker.</dd>
+<dt>
+<a href="../server/redaction.py">server/redaction.py</a>
+</dt>
+<dd>Removes email addresses, links and long numbers from titles and limits their length before a model request.</dd>
+<dt>
+<a href="../server/report.py">server/report.py</a>
+</dt>
+<dd>Queries the stored minute, app, website and alert rows to build daily/weekly summaries, highlights, timelines and PDF files.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Browser extension (8 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../extension/README.md">extension/README.md</a>
+</dt>
+<dd>Explains installation, pairing, permissions and private-site behaviour.</dd>
+<dt>
+<a href="../extension/background.js">extension/background.js</a>
+</dt>
+<dd>Tracks focused-tab segments, serialises browser events, refreshes private domains and periodically sends elapsed time to Commit.</dd>
+<dt>
+<a href="../extension/common.js">extension/common.js</a>
+</dt>
+<dd>Shares domain normalisation, private-site matching, dashboard recognition, settings access and token-bearing local requests.</dd>
+<dt>
+<a href="../extension/manifest.json">extension/manifest.json</a>
+</dt>
+<dd>Declares Chrome extension version 3 format, permissions, local host access, minimum Chrome 120, popup and background worker. Disallows incognito operation.</dd>
+<dt>
+<a href="../extension/popup.html">extension/popup.html</a>
+</dt>
+<dd>Markup for connection state, current-site privacy, private-list management and pairing.</dd>
+<dt>
+<a href="../extension/popup.js">extension/popup.js</a>
+</dt>
+<dd>Loads the active tab and stored settings, draws status and private sites, and handles add, remove and save actions.</dd>
+<dt>
+<a href="../extension/style.css">extension/style.css</a>
+</dt>
+<dd>Styles the popup and welcome page.</dd>
+<dt>
+<a href="../extension/welcome.html">extension/welcome.html</a>
+</dt>
+<dd>First-install page explaining the fields collected, private sites and how to connect.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Dashboard (23 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../dashboard/README.md">dashboard/README.md</a>
+</dt>
+<dd>Build instructions and descriptions of the dashboard screens.</dd>
+<dt>
+<a href="../dashboard/index.html">dashboard/index.html</a>
+</dt>
+<dd>HTML entry point containing the React mount element and module entry script.</dd>
+<dt>
+<a href="../dashboard/package-lock.json">dashboard/package-lock.json</a>
+</dt>
+<dd>Pins the JavaScript dependency tree for repeatable installs.</dd>
+<dt>
+<a href="../dashboard/package.json">dashboard/package.json</a>
+</dt>
+<dd>Declares React dependencies and Vite development, build and preview commands.</dd>
+<dt>
+<a href="../dashboard/src/App.jsx">dashboard/src/App.jsx</a>
+</dt>
+<dd>Routes by the URL fragment, polls status, handles pause/resume, selects the time-of-day greeting, and provides the report download.</dd>
+<dt>
+<a href="../dashboard/src/api.js">dashboard/src/api.js</a>
+</dt>
+<dd>Adds authentication headers, sends local requests, formats errors and downloads the report as a file.</dd>
+<dt>
+<a href="../dashboard/src/components/AlertList.jsx">dashboard/src/components/AlertList.jsx</a>
+</dt>
+<dd>Shows alert reasons, times and actions. Saves thumbs feedback through the API.</dd>
+<dt>
+<a href="../dashboard/src/components/CategoryBreakdown.jsx">dashboard/src/components/CategoryBreakdown.jsx</a>
+</dt>
+<dd>Expands categories into the apps and websites that contributed time and lets the user reclassify named items.</dd>
+<dt>
+<a href="../dashboard/src/components/Charts.jsx">dashboard/src/components/Charts.jsx</a>
+</dt>
+<dd>Draws bar lists, daily columns, a condition legend and the continuous timeline with gaps and a midnight marker.</dd>
+<dt>
+<a href="../dashboard/src/components/Sidebar.jsx">dashboard/src/components/Sidebar.jsx</a>
+</dt>
+<dd>Navigation, agent status, pause/resume control and the conditional Developer link.</dd>
+<dt>
+<a href="../dashboard/src/components/StatCard.jsx">dashboard/src/components/StatCard.jsx</a>
+</dt>
+<dd>Shows a metric and optional day-to-day change.</dd>
+<dt>
+<a href="../dashboard/src/components/WeekNav.jsx">dashboard/src/components/WeekNav.jsx</a>
+</dt>
+<dd>Moves backward or forward by a week or restores the most recent seven days.</dd>
+<dt>
+<a href="../dashboard/src/components/useLoad.js">dashboard/src/components/useLoad.js</a>
+</dt>
+<dd>Reusable data-loading logic with loading/error state, manual refresh and optional polling.</dd>
+<dt>
+<a href="../dashboard/src/format.js">dashboard/src/format.js</a>
+</dt>
+<dd>Formats minutes, dates, actions and state labels, supplies greetings and computes seven-day date ranges.</dd>
+<dt>
+<a href="../dashboard/src/main.jsx">dashboard/src/main.jsx</a>
+</dt>
+<dd>Mounts the React app into the page and loads the stylesheet.</dd>
+<dt>
+<a href="../dashboard/src/pages/Activity.jsx">dashboard/src/pages/Activity.jsx</a>
+</dt>
+<dd>Shows daily active time and ranked categories, apps and websites with category editing.</dd>
+<dt>
+<a href="../dashboard/src/pages/Alerts.jsx">dashboard/src/pages/Alerts.jsx</a>
+</dt>
+<dd>Summarises suggestions, acceptance and helpfulness and lists the available alert history.</dd>
+<dt>
+<a href="../dashboard/src/pages/Developer.jsx">dashboard/src/pages/Developer.jsx</a>
+</dt>
+<dd>Polls recent events and database samples. Supports filtering, searching, inspecting details, clearing and downloading a JSON diagnostic log.</dd>
+<dt>
+<a href="../dashboard/src/pages/Home.jsx">dashboard/src/pages/Home.jsx</a>
+</dt>
+<dd>Displays calibration progress, six daily cards, a two-day condition timeline and recent alerts.</dd>
+<dt>
+<a href="../dashboard/src/pages/Settings.jsx">dashboard/src/pages/Settings.jsx</a>
+</dt>
+<dd>Provides profile, DND, check-ins, model connection, quiet hours, privacy, pairing, categories, retention, reset and Developer-mode controls.</dd>
+<dt>
+<a href="../dashboard/src/pages/WeeklyReport.jsx">dashboard/src/pages/WeeklyReport.jsx</a>
+</dt>
+<dd>Displays the selected seven days, daily table, highlights, category breakdown, suggestions and PDF download.</dd>
+<dt>
+<a href="../dashboard/src/styles.css">dashboard/src/styles.css</a>
+</dt>
+<dd>Defines the dashboard layout, responsive behaviour, tables, charts, controls and state colours.</dd>
+<dt>
+<a href="../dashboard/vite.config.js">dashboard/vite.config.js</a>
+</dt>
+<dd>Writes production assets to dist and forwards development requests from port 5173 to the agent, adding the supplied token.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Setup and study documents (6 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>
+</dt>
+<dd>Diagrams the agent, server, extension and dashboard connections.</dd>
+<dt>
+<a href="../docs/CONSENT_FORM.md">docs/CONSENT_FORM.md</a>
+</dt>
+<dd>Participant consent template for the proposed independent study.</dd>
+<dt>
+<a href="../docs/INSTALL_WINDOWS.md">docs/INSTALL_WINDOWS.md</a>
+</dt>
+<dd>Windows prerequisites, installation, pairing and troubleshooting.</dd>
+<dt>
+<a href="../docs/PRIVACY.md">docs/PRIVACY.md</a>
+</dt>
+<dd>Explains consent switches, collected fields, local storage, retention and user controls.</dd>
+<dt>
+<a href="../docs/RUN_AND_TEST.md">docs/RUN_AND_TEST.md</a>
+</dt>
+<dd>Manual end-to-end walkthrough, including optional short demo thresholds.</dd>
+<dt>
+<a href="../docs/SHORTCUTS_SETUP.md">docs/SHORTCUTS_SETUP.md</a>
+</dt>
+<dd>How to create, test and troubleshoot the two macOS Focus Shortcuts and allow urgent contacts.</dd>
+</dl>
+</div>
+</details>
+<details class="more">
+<summary>Automated tests (17 files)</summary>
+<div>
+<dl class="atlas">
+<dt>
+<a href="../tests/README.md">tests/README.md</a>
+</dt>
+<dd>Describes how to run the test suite and its coverage.</dd>
+<dt>
+<a href="../tests/__init__.py">tests/__init__.py</a>
+</dt>
+<dd>Marks the test package for imports.</dd>
+<dt>
+<a href="../tests/conftest.py">tests/conftest.py</a>
+</dt>
+<dd>Provides shared test fixtures, including temporary SQLite storage, real defaults and a fake operating system with scripted answers.</dd>
+<dt>
+<a href="../tests/test_categoriser.py">tests/test_categoriser.py</a>
+</dt>
+<dd>Checks rules, cache, consent, rate limits, fallback and heartbeat handling.</dd>
+<dt>
+<a href="../tests/test_consent_actions.py">tests/test_consent_actions.py</a>
+</dt>
+<dd>Checks onboarding choices, DND actions, timer state, breaks and ratings.</dd>
+<dt>
+<a href="../tests/test_decisions.py">tests/test_decisions.py</a>
+</dt>
+<dd>Checks trigger boundaries, quiet periods, cooldowns, smoothing, modes, calibration and configuration.</dd>
+<dt>
+<a href="../tests/test_devlog.py">tests/test_devlog.py</a>
+</dt>
+<dd>Checks the event buffer, decision explanations, privacy and developer access gates.</dd>
+<dt>
+<a href="../tests/test_engine.py">tests/test_engine.py</a>
+</dt>
+<dd>Drives the minute loop using synthetic inputs and real exported models and checks app-time handling.</dd>
+<dt>
+<a href="../tests/test_extension.py">tests/test_extension.py</a>
+</dt>
+<dd>Runs the JavaScript helpers through Node and checks extension permissions and payloads.</dd>
+<dt>
+<a href="../tests/test_features.py">tests/test_features.py</a>
+</dt>
+<dd>Checks ratios, idle flags, window boundaries, ordering, scaling and multi-person isolation.</dd>
+<dt>
+<a href="../tests/test_logger.py">tests/test_logger.py</a>
+</dt>
+<dd>Checks input categories, counts, pause timing, mouse distance, app samples and switches.</dd>
+<dt>
+<a href="../tests/test_menus.py">tests/test_menus.py</a>
+</dt>
+<dd>Checks shared actions and the Windows and macOS menu wiring.</dd>
+<dt>
+<a href="../tests/test_privacy.py">tests/test_privacy.py</a>
+</dt>
+<dd>Checks what reaches database/logs, deletion, retention and isolation of the provider key.</dd>
+<dt>
+<a href="../tests/test_redaction.py">tests/test_redaction.py</a>
+</dt>
+<dd>Checks removal of email addresses, links, long numbers and overlength titles.</dd>
+<dt>
+<a href="../tests/test_report.py">tests/test_report.py</a>
+</dt>
+<dd>Checks totals, report output, timeline continuity across midnight and PDF generation/retention.</dd>
+<dt>
+<a href="../tests/test_server.py">tests/test_server.py</a>
+</dt>
+<dd>Checks local routes, authentication, validation, controls, categories, feedback and report responses.</dd>
+<dt>
+<a href="../tests/test_windows_platform.py">tests/test_windows_platform.py</a>
+</dt>
+<dd>Checks foreground program names, Windows dialogs, notification handling, manual DND, onboarding and selected real Windows behaviour.</dd>
+</dl>
+</div>
+</details>
+</section>
+<section id="features" aria-labelledby="features-title">
+<h2 id="features-title"><span class="secnum">07</span>Every feature, step by step</h2>
+<p>Follow one working session from first launch to its appearance in a report. The numbers in this section are the defaults in config/default.yaml. A duration measured in active minutes can span a much longer period on the clock.</p>
+<article class="flow">
+<h3>First launch and consent</h3>
+<ol>
+<li>Start the agent. It checks for completed onboarding and consent to activity counts. A first-time user can open the privacy policy before answering the five prompts.</li>
+<li>The required choice covers counts and the app in front. Separate choices cover website time, local title classification, external-provider title classification and load check-ins. The external-provider choice defaults to No. Declining the required choice stops setup before the tracking workers start.</li>
+<li>Save the consent version, date and individual choices. On macOS, guide the user through input permissions, Focus Shortcuts and urgent-contact settings. On Windows, explain the manual DND switch. Complete setup and show Learning.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/consent.py">agent/consent.py</a> · <a href="../agent/main.py">agent/main.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Turn a working minute into counts</h3>
+<ol>
+<li>The keyboard listener classifies a key in memory, increases counters and discards its identity. A modifier alone marks activity but does not increase keystrokes. Mouse events count button presses, scrolls and the distance between successive pointer positions.</li>
+<li>Count the distinct seconds with input. A gap longer than 2 and shorter than 60 seconds adds a pause and its duration. Separately sample the foreground app every 5 seconds, add that interval to its total, count changes and choose the app with the most sampled seconds.</li>
+<li>At the next clock-minute boundary, take the counters and reset them. Remove ignored app times (such as the lock screen) and subtract recognised Commit helpers and dashboard time. When Commit accounts for at least half of the sampled app time after ignored apps are removed, record a Commit-mode minute and skip further processing.</li>
+<li>For other minutes, save per-app time. Under 5 active seconds gives Idle. From 5 to under 20 seconds in Entertainment or Learning gives Passive. Other eligible minutes are Active. Idle and passive rows can supply recent history. Only active minutes advance calibration or trigger a prediction.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/logger.py">agent/logger.py</a> · <a href="../agent/app_tracker.py">agent/app_tracker.py</a> · <a href="../agent/feature_builder.py">agent/feature_builder.py</a> · <a href="../agent/engine.py">agent/engine.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Learn the baseline and show a condition</h3>
+<ol>
+<li>Pass raw minutes through the same ratio and rolling-window functions used in training. A short buffer provides up to five minutes of history. During calibration, save each active feature vector (one ordered list of input values) so progress can survive a restart.</li>
+<li>On the 15th active minute, save a mean and spread for each feature and remove the temporary calibration rows. The next active minute is eligible for inference. Re-run calibration clears the baseline and starts collecting again.</li>
+<li>Apply the personal z-scores and put the 52 columns in the saved order. The forest returns probabilities. The detector rounds them, selects the class with the largest probability, then takes the most common class from up to five recent active predictions. In a tie it takes the tied class seen most recently.</li>
+<li>Save the smoothed condition, the current minute’s class probabilities and normalised inputs. Map neutral to Calm, interruptions to Interrupted and time_pressure to Pressured for the desktop status. If the pipeline files fail to load, the agent can continue collecting activity without predictions provided the feature specification is available.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/calibration.py">agent/calibration.py</a> · <a href="../agent/detector.py">agent/detector.py</a> · <a href="../agent/engine.py">agent/engine.py</a> · <a href="../shared/features.py">shared/features.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Compute load, ask for ratings and personalise</h3>
+<ol>
+<li>Read the exported logistic model’s probability of high effort. Initially multiply it by 100. If the smoothed condition is interruptions or time pressure, add 10 points. Limit the result to 0–100 and round to one decimal place.</li>
+<li>If no intervention was selected, check whether a self-rating is due. With consent and the feature enabled, the default interval is 45 active predicted minutes. A foreground call or quiet period defers the prompt. Accept a 1–5 answer and its time, or skip an unanswered request.</li>
+<li>Once there are at least 20 stored check-ins, pair each usable rating with the average generic high-load probability over predicted active rows in the preceding 15 clock minutes. Label a rating high if it exceeds the median of the usable ratings. At least two usable pairs and both label values are needed to fit.</li>
+<li>Fit a small logistic regression on that single probability. Store its slope, intercept and fit time. Subsequent minutes use its mapped 0–100 value before the same condition boost. A successful mapping is eligible for refit after seven days with a new rating. Alert thumbs feed the report, while the 1–5 ratings feed this mapping.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/load_scorer.py">agent/load_scorer.py</a> · <a href="../agent/feedback.py">agent/feedback.py</a> · <a href="../agent/engine.py">agent/engine.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Choose one intervention and avoid poorly timed prompts</h3>
+<ol>
+<li>Read the recent active predictions, foreground app, recent browser domain and local clock. Suppress suggestions during configured call apps, call domains such as meet.google.com (domain freshness defaults to 90 seconds), or quiet-hour intervals that can cross midnight.</li>
+<li>DND becomes eligible when more than half of a full 15-active-minute window is Interrupted or Pressured, DND is outside its own timed session and its cooldown has elapsed. At defaults this requires at least 8 of 15.</li>
+<li>A break becomes eligible when at least 60% of a full 20-active-minute window has a load score strictly above 70 and the break is outside its cooldown. At defaults this requires at least 12 of 20.</li>
+<li>If both qualify, inspect the last 15 active minutes. Select DND if interruptions are at least as frequent as time pressure or Communication is the main category for at least 30% of those minutes. Otherwise select the break. A worker starts at most one dialog flow and drops a new request when busy.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/decisions.py">agent/decisions.py</a> · <a href="../agent/engine.py">agent/engine.py</a> · <a href="../config/default.yaml">config/default.yaml</a>
+</p>
+</article>
+<article class="flow">
+<h3>Do Not Disturb, break timers and helpfulness</h3>
+<ol>
+<li>For DND, record an alert and the reason, including the number of pressured minutes. In Ask mode, offer Yes, Not now or Always do this automatically. That last choice changes the saved mode. Auto mode records the action directly. A normal dialog times out after 30 seconds.</li>
+<li>On macOS, run Commit Focus On, remember the end time and schedule Commit Focus Off after 25 minutes. Missing Shortcuts bring up setup help. If a timed session survives an unexpected restart, restore its remaining timer or handle its expiry. On Windows, open notification settings for the user to switch DND on and remind them to switch it off. Auto mode there still requires the OS switch.</li>
+<li>After a positive DND answer, wait until the end of the planned session plus 60 minutes before asking again. A decline or timeout starts the 60-minute wait immediately. The OS controls which urgent contacts can pass through.</li>
+<li>For a break, show the qualifying load count. Taking a break starts a 5-minute timer with start/end notifications. Snooze waits exactly 30 or 60 minutes. The normal break cooldown is 45 minutes for acceptance, dismissal or timeout.</li>
+<li>Store the action against the alert. If the user answered, offer thumbs up/down. The dashboard later shows that feedback and allows a rating to be recorded or updated.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/actions.py">agent/actions.py</a> · <a href="../agent/decisions.py">agent/decisions.py</a> · <a href="../agent/feedback.py">agent/feedback.py</a> · <a href="../dashboard/src/components/AlertList.jsx">dashboard/src/components/AlertList.jsx</a>
+</p>
+</article>
+<article class="flow">
+<h3>Pair the browser and measure website time</h3>
+<ol>
+<li>The extension displays its welcome page at install. Copy the agent’s random pairing token into its popup and save the port. The popup calls /api/status and shows whether the agent is connected and website tracking is permitted.</li>
+<li>The background service worker (the extension’s event handler) starts a segment for the active tab of the focused browser window when the user is active. Tab, URL, title, focus or idle changes close the segment. A 30-second alarm also closes and restarts it. Idle detection uses 60 seconds. The segment’s URL and title live temporarily in browser session storage.</li>
+<li>The extension reduces a normal page to its domain and title before sending a heartbeat, a local message with seconds spent. A heartbeat covers at most 120 seconds. Private-list matches, including subdomains, send Private with seconds only. Browser-internal pages send Other. Commit’s dashboard sends Commit, so its time can be removed. Incognito produces no extension message.</li>
+<li>The server checks pairing. If tracking is paused or website consent is missing, it declines the heartbeat. Otherwise it caps the reported seconds. It queues accepted ordinary segments so classification can finish in the background. Offline segments are dropped. When a tracked browser is in front, no heartbeat arrives and the minute is not idle, the engine can record unnamed Miscellaneous time.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../extension/background.js">extension/background.js</a> · <a href="../extension/common.js">extension/common.js</a> · <a href="../extension/popup.js">extension/popup.js</a> · <a href="../server/categoriser.py">server/categoriser.py</a> · <a href="../agent/engine.py">agent/engine.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Give a website a category</h3>
+<ol>
+<li>The server checks private domains again. For a normal domain, look up user corrections for it and its parent domains, then the built-in domain rules. For example, github.com maps to Work. Mixed sites such as youtube.com and vimeo.com can defer to the title. The allowed categories are Work, Learning, Communication, Entertainment, Social media, Browsing and Other.</li>
+<li>Check the effective mode. In Off and Rules only, an unmatched site becomes Browsing. Rules run before this check, even in Off. Local-model mode needs local-title consent. External API mode needs external-title consent and a saved key. Without the required choice or key, the effective mode falls back to rules.</li>
+<li>For an unmatched site with a title and an enabled model, look up the salted SHA-256 fingerprint of the domain and title. A cache hit reuses the earlier category. A miss removes email addresses, links and numbers with at least four digits, then shortens the title to 120 characters.</li>
+<li>The local language model receives the cleaned title and domain. The external provider receives the cleaned title as the page-specific content, plus the category instructions. An API key authenticates the request and is stored using the OS credential manager. The defaults limit model requests to 120 per rolling hour and a 20-second timeout.</li>
+<li>Interpret a single allowed category from the reply or fall back to Browsing. A timeout or unavailable model gives Browsing for that segment and can be retried on a later segment. Save domain, category and seconds. Store the classification cache as a fingerprint and category. Drop the original title from the processing path.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../server/categoriser.py">server/categoriser.py</a> · <a href="../server/redaction.py">server/redaction.py</a> · <a href="../agent/keychain.py">agent/keychain.py</a> · <a href="../config/default.yaml">config/default.yaml</a>
+</p>
+</article>
+<article class="flow">
+<h3>Review Home, Activity and alerts</h3>
+<ol>
+<li>Open the dashboard from the menu or tray. The local service adds the pairing token to the served page. Its API client attaches the token to subsequent requests. The sidebar polls state every 15 seconds and offers pause/resume.</li>
+<li>Home picks a greeting by local time and optional name. Every 30 seconds it reads active, neutral, interrupted and pressured time, breaks taken and the load score. Day-to-day changes compare today so far with the full previous day. If there is no current score it can show today’s last saved score.</li>
+<li>The timeline runs from yesterday’s local midnight to now. A dashed line marks today’s midnight. Adjacent minutes with the same prediction merge into a coloured band. Missing predictions leave gaps. Home also shows the latest five alerts.</li>
+<li>Open Activity for a seven-day range. Compare active time by day, expand a time category, or inspect up to 20 top apps and sites. Change an app or domain category to update the rule and relabel stored time rows for that exact name. App rules can be reset in Settings. Unnamed private time stays aggregated.</li>
+<li>Open Alerts for up to 200 recent suggestions, their times, reasons, actions and feedback. Accepted includes Yes and Auto. The helpfulness display counts positive answers out of the suggestions with feedback.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../server/app.py">server/app.py</a> · <a href="../server/report.py">server/report.py</a> · <a href="../dashboard/src/App.jsx">dashboard/src/App.jsx</a> · <a href="../dashboard/src/pages/Home.jsx">dashboard/src/pages/Home.jsx</a> · <a href="../dashboard/src/pages/Activity.jsx">dashboard/src/pages/Activity.jsx</a> · <a href="../dashboard/src/pages/Alerts.jsx">dashboard/src/pages/Alerts.jsx</a>
+</p>
+</article>
+<article class="flow">
+<h3>Build and download the weekly report</h3>
+<ol>
+<li>Choose the current seven-day range, move by weeks, or return to the most recent seven days. The server reads local timestamps for the selected range and gathers minutes, app time, website time, alerts and feedback.</li>
+<li>Screen time counts Active plus Passive minutes. Active time counts Active only. Summaries include daily and hourly condition totals, daily load and category time. Weekly average load is the mean of the available daily averages. Browser apps can appear in the app ranking, but for category totals their time comes from website rows, which avoids counting it twice.</li>
+<li>The report page shows day-by-day values, top items, suggestions and up to two computed highlights, such as the weekday and part of day with the most interrupted minutes. Top app and site lists default to five each. A PDF download renders the selected report through ReportLab.</li>
+<li>The menu can open a PDF of the last seven days. On the configured weekday (Monday by default), daily maintenance saves a PDF for the preceding seven complete days if that dated file does not exist. Old dated weekly files are pruned by modification time.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../server/report.py">server/report.py</a> · <a href="../agent/engine.py">agent/engine.py</a> · <a href="../agent/main.py">agent/main.py</a> · <a href="../dashboard/src/pages/WeeklyReport.jsx">dashboard/src/pages/WeeklyReport.jsx</a>
+</p>
+</article>
+<article class="flow">
+<h3>Change settings, pause or remove local records</h3>
+<ol>
+<li>Settings includes name, ask/auto DND, check-in interval (15–240 active minutes), quiet hours, app categories, private sites, pairing token, consent switches, website-model address/name, optional provider key, connection test and an option to disable provider thinking. Save controls write to the local service. Its test uses a made-up lecture title.</li>
+<li>The tray/menu provides common actions such as opening the dashboard or report, showing the pairing token, changing DND and check-ins, setting website classification, reading the policy, repeating consent, recalibrating and quitting. Withdrawing required activity consent through the menu records that choice, ends tracking and reopens consent on next launch.</li>
+<li>Pause persists the paused setting, disables the input counter and clears rolling feature history and detector smoothing. The engine still writes a paused minute row, which can include the sampled app category, and the server drops new website heartbeats. Resume re-enables counting. Re-run calibration starts collection of a new personal activity baseline.</li>
+<li>Retention defaults to 30 days, configurable from 1 to 365. Daily cleanup removes older minute, app, website, alert, check-in and title-cache records. Preferences and privacy rules have a separate lifetime. Quit stops the workers and cleans up any DND timer the controller owns.</li>
+<li>Delete all my data requires typing DELETE in the dashboard or confirming the desktop dialog. The app stops its workers and removes its database (including settings, consent and cache), its reports folder, log files and provider key, then quits. User-saved downloads and the extension’s own browser storage are outside that cleanup routine.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../dashboard/src/pages/Settings.jsx">dashboard/src/pages/Settings.jsx</a> · <a href="../agent/menu_actions.py">agent/menu_actions.py</a> · <a href="../agent/main.py">agent/main.py</a> · <a href="../agent/storage.py">agent/storage.py</a> · <a href="../server/app.py">server/app.py</a>
+</p>
+</article>
+<article class="flow">
+<h3>Inspect a decision in Developer mode</h3>
+<ol>
+<li>Enable Developer mode in Settings and open the new sidebar page. The server checks both the pairing token and the mode before serving diagnostic requests. Switching it off clears the in-memory event log.</li>
+<li>The server keeps the last 1,000 events with increasing IDs. The page polls for new IDs every 2 seconds, holds up to 2,000 entries and refreshes its state snapshot every 10 seconds. Filter by kind, search text, pause the display, expand an event or clear the log.</li>
+<li>Inspect the active rule windows, cooldowns, baseline, latest predictions, website classification source, table row counts and up to 60 latest rows per displayed data table. Download log explicitly saves the current events and snapshot as JSON. This diagnostic export has a different schema from the research CSV expected by Notebook 4.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../agent/devlog.py">agent/devlog.py</a> · <a href="../server/app.py">server/app.py</a> · <a href="../dashboard/src/pages/Developer.jsx">dashboard/src/pages/Developer.jsx</a>
+</p>
+</article>
+</section>
+<section id="setup" aria-labelledby="setup-title">
+<h2 id="setup-title"><span class="secnum">08</span>Setup and run instructions</h2>
+<h3>Run the desktop app with the shipped models</h3>
+<p>From the repository root, use Python 3.14. The training environment recorded Python 3.14.6, scikit-learn 1.9.1, LightGBM 4.7.0, pandas 3.1.1 and NumPy 2.5.5. Install the pinned requirements so the saved models can be read. For the dashboard build, Node.js 22.13 or later in the 22.x line satisfies the project guide and lockfile. Chrome 120 or newer is needed for the optional extension.</p>
+<p>The following commands create a virtual environment, an isolated directory for this project’s Python packages. On an existing setup, reuse its environment. The app can run with the two shipped models and features.json without downloading SWELL.</p>
+<h3>Windows · PowerShell</h3>
+<pre>
+<code>python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+cd dashboard
+npm.cmd ci
+npm.cmd run build
+cd ..
+.\venv\Scripts\python.exe -m agent.main</code>
+</pre>
+<h3>macOS · Terminal</h3>
+<pre>
+<code>python3 -m venv venv
+source venv/bin/activate
+python -m pip install -r requirements.txt
+cd dashboard
+npm ci
+npm run build
+cd ..
+python -m agent.main</code>
+</pre>
+<p>On macOS give the program that launches Python (for example Terminal or Visual Studio Code) Accessibility and Input Monitoring permissions, then quit and reopen that program. To enable automatic DND, create two Shortcuts with the exact names Commit Focus On and Commit Focus Off, each using Set Focus to turn Do Not Disturb on or off. Configure allowed people/apps in Focus settings and allow Script Editor notifications for banners. Windows onboarding uses the system notification settings and a manual DND switch.</p>
+<h3>First session and optional components</h3>
+<ol>
+<li>Keep the agent running and answer the consent prompts. Look for Commit in the macOS menu bar or Windows system tray. Open Dashboard from that menu or visit http://127.0.0.1:8765/ in a browser. The address 127.0.0.1 is loopback, meaning this computer. The menu URL follows the configured port.</li>
+<li>Work normally during calibration. Home shows how many active minutes have been collected. After 15 eligible minutes, look for a prediction on the next active minute. Quiet or idle periods can make this take more than 15 clock minutes. Quit from the menu when finished.</li>
+<li>To add browser time, enable website consent, open chrome://extensions, turn on Developer mode there, choose Load unpacked and select the repository’s extension folder. In dashboard Settings → Chrome extension pairing, copy the token. Paste it into the extension popup and save. Match the port if you changed it. Look for Connected and check Activity after ordinary browsing.</li>
+<li>Website categorisation can run on domain rules alone. For the default local model, install Ollama, run ollama pull llama3.2:3b and make sure Ollama is running. In Settings allow local title categorisation and select Local AI with base address http://127.0.0.1:11434/v1. Save and use Test connection. For an external provider, enable its separate consent, choose My API key, enter its compatible HTTPS base address, exact model name and your key, then save and test.</li>
+<li>To work on the dashboard, keep the agent running on the default port and open another terminal in dashboard/. Set COMMIT_TOKEN to the pairing token in that terminal’s environment and run npm run dev. Open the Vite address (default port 5173). The development proxy supplies the token for API calls. Normal use serves the built dashboard from the agent.</li>
+</ol>
+<p class="ref">
+<span>Evidence</span> <a href="../docs/INSTALL_WINDOWS.md">docs/INSTALL_WINDOWS.md</a> · <a href="../docs/RUN_AND_TEST.md">docs/RUN_AND_TEST.md</a> · <a href="../docs/SHORTCUTS_SETUP.md">docs/SHORTCUTS_SETUP.md</a> · <a href="../dashboard/vite.config.js">dashboard/vite.config.js</a> · <a href="../requirements.txt">requirements.txt</a> · <a href="../extension/manifest.json">extension/manifest.json</a>
+</p>
+<h3>Reproduce the research</h3>
+<p>Restore the DANS files under the repository root with these exact relative paths. Notebook 1 selects Sheet1 in the first workbook and SWELLdata in the second.</p>
+<pre>
+<code>ml/data/raw/3 - Feature dataset/per sensor/A - Computer interaction features (Ulog - All Features per minute).xlsx
+ml/data/raw/Behavioral-features - per minute.xlsx</code>
+</pre>
+<p>Activate the virtual environment first. On Windows use the following command in PowerShell. On macOS use the activation command above. Launch Jupyter from the repository and run all cells of each notebook in this order.</p>
+<pre>
+<code>.\venv\Scripts\Activate.ps1</code>
+</pre>
+<pre>
+<code>jupyter notebook</code>
+</pre>
+<div class="tablewrap">
+<table class="">
+<caption>Notebook run order and expected outputs</caption>
+<thead>
+<tr>
+<th scope="col">Step</th>
+<th scope="col">Notebook</th>
+<th scope="col">Files it creates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">1</th>
+<td>01_eda.ipynb</td>
+<td>ml/data/processed/swell_clean.csv plus EDA tables and plots in ml/reports/.</td>
+</tr>
+<tr>
+<th scope="row">2</th>
+<td>02_features.ipynb</td>
+<td>swell_features_raw.csv, swell_features_calibration.csv and swell_features_neutral.csv in ml/data/processed/, plus load_labels_per_block.csv in ml/reports/.</td>
+</tr>
+<tr>
+<th scope="row">3</th>
+<td>03_models.ipynb</td>
+<td>Score tables, matrices, per-person scores, ablations and SHAP plots in ml/reports/. Rewrites both .pkl files, features.json and model_card.md in shared/models/.</td>
+</tr>
+<tr>
+<th scope="row">4 · optional</th>
+<td>04_own_data.ipynb</td>
+<td>Reads ml/data/own/*.csv or COMMIT_OWN_DATA_DIR (an environment override). Skips if empty. With usable inputs, writes own_cross_dataset.csv, own_retrained_loso.csv and own_personal_vs_generic.csv under ml/reports/.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For a command-line run, the repository also documents these commands from an activated environment. The --inplace option writes new outputs into the notebook files. Re-running model training replaces the saved research artifacts.</p>
+<pre>
+<code>jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb
+jupyter nbconvert --to notebook --execute --inplace ml/notebooks/02_features.ipynb
+jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=7200 ml/notebooks/03_models.ipynb
+jupyter nbconvert --to notebook --execute --inplace ml/notebooks/04_own_data.ipynb</code>
+</pre>
+<p class="ref">
+<span>Evidence</span> <a href="../ml/README.md">ml/README.md</a> · <a href="../ml/notebooks/01_eda.ipynb">ml/notebooks/01_eda.ipynb</a> · <a href="../ml/notebooks/02_features.ipynb">ml/notebooks/02_features.ipynb</a> · <a href="../ml/notebooks/03_models.ipynb">ml/notebooks/03_models.ipynb</a> · <a href="../ml/notebooks/04_own_data.ipynb">ml/notebooks/04_own_data.ipynb</a>
+</p>
+<h3>Check the installation</h3>
+<p>Run the application tests from the project root with the environment active. Have Node on the command path for the extension checks. To repeat the noninteractive Windows run reported in section 5, use the second command. The unfiltered suite includes a brief real Windows dialog test on Windows.</p>
+<pre>
+<code>python -m pytest -q
+python -m pytest -q -p no:cacheprovider -k &quot;not test_real_dialog_closes_itself_after_timeout&quot;</code>
+</pre>
+<div class="tablewrap">
+<table class="">
+<caption>What to check if the interface is empty</caption>
+<thead>
+<tr>
+<th scope="col">Symptom</th>
+<th scope="col">Check from the repository</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Dashboard says it has not been built</th>
+<td>Build dashboard/dist using the npm commands above and restart the agent so it mounts the assets directory.</td>
+</tr>
+<tr>
+<th scope="row">Extension says App not running or Wrong token</th>
+<td>Check the agent is running and its port matches the popup. Copy the current token from Settings and save it. After deleting app data the next install generates a new token.</td>
+</tr>
+<tr>
+<th scope="row">Input looks idle or load is blank</th>
+<td>Check pause, calibration and mode. On macOS check input permissions. If a model-loading notification appeared, check the dependencies and both saved pipelines plus the specification.</td>
+</tr>
+<tr>
+<th scope="row">Local title model is unavailable</th>
+<td>Check Ollama is running, the model name matches, and the corresponding consent is enabled. The category can fall back to Browsing during a failed request.</td>
+</tr>
+<tr>
+<th scope="row">Need logs or saved reports</th>
+<td>macOS uses ~/Library/Application Support/Commit/ for commit.db and reports/, with logs in ~/Library/Logs/Commit/. The Windows guide lists %LOCALAPPDATA%/Commit/Commit/ with commit.db, reports/ and Logs/commit.log.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p class="ref">
+<span>Evidence</span> <a href="../tests/README.md">tests/README.md</a> · <a href="../server/app.py">server/app.py</a> · <a href="../agent/main.py">agent/main.py</a> · <a href="../docs/INSTALL_WINDOWS.md">docs/INSTALL_WINDOWS.md</a>
+</p>
+</section>
+<section id="limitations" aria-labelledby="limitations-title">
+<h2 id="limitations-title"><span class="secnum">09</span>Limitations and future scope</h2>
+<h3>What the current evidence allows</h3>
+<div class="tablewrap">
+<table class="">
+<caption>Limits that affect interpretation or operation</caption>
+<thead>
+<tr>
+<th scope="col">Limit</th>
+<th scope="col">Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row">Small and ordered study</th>
+<td>All 25 people did lab office tasks, and the neutral block came first. A model may pick up time-on-task. Overlapping minute histories and the same participant on both sides of a random split make its scores optimistic for new users.</td>
+</tr>
+<tr>
+<th scope="row">Block labels</th>
+<td>A single rating stands for many minutes. Effort can vary inside a block. Two people have no high block under the strict per-person median rule. PP12 and PP21 reportedly missed the interruption emails, but their assigned labels were kept.</td>
+</tr>
+<tr>
+<th scope="row">Condition, load and suggested actions</th>
+<td>The condition is an experimental setup. A neutral block had strictly lowest effort for only 13 people. The near-chance load balanced accuracy and the group-level scores provide little evidence for an individual alert or for the benefit of a personal mapping.</td>
+</tr>
+<tr>
+<th scope="row">Selection shares evaluation participants</th>
+<td>The inner search keeps the held-out person out of tuning. Model families were then chosen from the same outer LOSO comparisons used for reporting, so the winning score carries some selection optimism.</td>
+</tr>
+<tr>
+<th scope="row">Different measurements in everyday use</th>
+<td>Keyboard shortcut definitions, error keys, pointer units and app sampling differ. The notebook’s non-idle filter and the live app’s Active/Passive rule also select different minutes. Per-person scaling addresses only part of this difference.</td>
+</tr>
+<tr>
+<th scope="row">Browser coverage and titles</th>
+<td>Only supported Chromium browsing contributes named domains. Private sites intentionally lose detail, offline segments can be lost and the no-heartbeat fallback is approximate. The external-title mode transmits a shortened redacted title and depends on the chosen provider.</td>
+</tr>
+<tr>
+<th scope="row">Operating-system constraints</th>
+<td>Windows DND is manual. A normal Windows process can miss input in elevated windows. App names depend on program descriptions and notifications depend on OS settings. macOS automatic DND needs working Shortcuts. The platform selector implements macOS and Windows. The Windows guide reports Windows 11 testing and leaves Windows 10 unverified.</td>
+</tr>
+<tr>
+<th scope="row">Reproducibility of new-user outcomes</th>
+<td>The repository has trained artifacts and saved SWELL outputs. A fresh training run needs separately supplied raw files. New-participant performance, real-world alert helpfulness and long-run resource use lack saved study results.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3>Future work with an implementation or explicit repository plan</h3>
+<ul>
+<li>
+<strong>Independent study.</strong> The study protocol proposes four or five participants with randomised block order and two developers with multiple days of data. The consent form describes the session. These are planned samples, separate from the 25 SWELL participants.</li>
+<li>
+<strong>Cross-dataset evaluation.</strong> Notebook 4 has code for participant/session/timestamp, seven raw counts, condition and load_rating. Data rows use Unix seconds (seconds since the standard 1970 time origin) and pseudonymous IDs. It compares the trained models using personal calibration or a pooled SWELL baseline. It evaluates study IDs beginning with P, then separately fits a combined SWELL + study condition model while holding out each participant.</li>
+<li>
+<strong>Personal model comparison.</strong> For developer IDs beginning with D, Notebook 4 trains a personal load classifier on earlier sessions, derives its label threshold from the training ratings, and tests the last session against the generic model. A developer needs at least two sessions and both training classes. No such scores are saved.</li>
+<li>
+<strong>Product evaluation.</strong> The README outlines helpfulness ratings, false alarms, agreement with check-ins, usability and trust questionnaires, and CPU, memory and battery measurements. The stated false-alarm target is at most one unhelpful alert per two hours. No measured value is reported.</li>
+<li>
+<strong>Product roadmap.</strong> The README lists deadlines and reminders, task-time suggestions, read-only calendar import, and Firefox/Safari support as future ideas. The implemented dashboard, extension and API cover the features described in section 7.</li>
+</ul>
+<p class="verify">
+<b>TODO: verify</b> · The route, tool or conversion that produces Notebook 4’s raw-count study CSV from a live installation. The tracked app exposes weekly PDF and diagnostic JSON exports. Its minutes table stores normalised features for predicted minutes and lacks the study IDs and experiment labels the notebook requests.</p>
+<p class="verify">
+<b>TODO: verify</b> · Independent-study results, comparison before and after personalisation, and any observed change in productivity or alert helpfulness. Notebook 4’s saved execution reports that no study data was found.</p>
+<p class="ref">
+<span>Evidence</span> <a href="../shared/models/model_card.md">shared/models/model_card.md</a> · <a href="../ml/notebooks/04_own_data.ipynb">ml/notebooks/04_own_data.ipynb</a> · <a href="../docs/CONSENT_FORM.md">docs/CONSENT_FORM.md</a> · <a href="../agent/storage.py">agent/storage.py</a> · <a href="../server/app.py">server/app.py</a>
+</p>
+</section>
+<section id="viva" aria-labelledby="viva-title">
+<h2 id="viva-title"><span class="secnum">10</span>Viva questions and answers</h2>
+<p>67 short questions cover the nine preceding sections. Keep the answers visible for revision or hide them to practise an oral defence.</p>
+<div class="qcontrols" hidden>
+<button type="button" id="hide-answers">Hide all answers</button>
+<button type="button" id="show-answers">Show all answers</button>
+</div>
+<div class="qgroup">
+<h3>Overview</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">01</span>
+<span>What does Commit try to recognise?</span>
+</summary>
+<p>Whether current work resembles a neutral, interrupted or time-pressured lab condition, and how likely the effort is to be high.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">02</span>
+<span>What is one observation in the research?</span>
+</summary>
+<p>One participant’s computer-interaction measurements for one minute.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">03</span>
+<span>Why build two models?</span>
+</summary>
+<p>The experimental situation and the person’s reported effort answer different questions. A neutral task can still feel demanding.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">04</span>
+<span>What does the student project put on top of the models?</span>
+</summary>
+<p>A desktop agent that times suggestions, accepts feedback and makes daily and weekly activity visible.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">05</span>
+<span>Does the system need the words a person typed?</span>
+</summary>
+<p>No. The input listener classifies key events in memory and sends onward numerical counts.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Dataset</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">06</span>
+<span>Which dataset and which part of it were used?</span>
+</summary>
+<p>SWELL-KW. The notebooks use its uLog computer-interaction workbook and questionnaire fields from the behavioural workbook.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">07</span>
+<span>Why use SWELL-KW here?</span>
+</summary>
+<p>Its per-minute counts overlap with what a desktop app can measure, and its condition and effort labels support both prediction tasks.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">08</span>
+<span>Why exclude the heart-rate version and other sensors?</span>
+</summary>
+<p>The intended desktop agent has keyboard, mouse and foreground-app information. It has no matching physiological, facial or posture measurements.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">09</span>
+<span>How large is the input sheet?</span>
+</summary>
+<p>3,139 participant-minute rows and 20 columns, covering 25 people.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">10</span>
+<span>Why choose Sheet1?</span>
+</summary>
+<p>It contains the per-minute measurements. Sheet2 is a schedule, and Sheet3 has an older inconsistent copy with a damaged mouse-distance field.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">11</span>
+<span>What do N, I, T and R stand for?</span>
+</summary>
+<p>Neutral, interruptions, time pressure and relax. Relax minutes came from film periods.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">12</span>
+<span>How many independent block ratings were there?</span>
+</summary>
+<p>75 working blocks, three per participant. Repeated copies of a block rating on minute rows refer to the same answer.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Preprocessing</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">13</span>
+<span>What did a row of 999s mean?</span>
+</summary>
+<p>uLog had crashed. The notebook dropped 31 rows where every measurement equalled 999.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">14</span>
+<span>What happened to the two broken mouse-distance values?</span>
+</summary>
+<p>Numeric conversion marked them missing, and the notebook dropped the affected rows.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">15</span>
+<span>Why keep PP15 despite missing questionnaire scores?</span>
+</summary>
+<p>PP15 lacked the combined NASA-TLX rating, but the required MentalEffort labels were present.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">16</span>
+<span>Which columns joined ratings to minutes?</span>
+</summary>
+<p>Participant (PP), block (Blok) and condition (Condition).</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">17</span>
+<span>Which seven measurements enter feature engineering?</span>
+</summary>
+<p>Keystrokes, error keys, shortcut keys, clicks, scrolls, mouse distance and app switches.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">18</span>
+<span>How do ten minute-level features become 52?</span>
+</summary>
+<p>Add a mean and standard deviation for each of ten features and one idle share in each of two windows. That gives 10 + 21 + 21.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">19</span>
+<span>Why use trailing time windows?</span>
+</summary>
+<p>They supply recent context that is available at prediction time and avoid reaching across missing time or block boundaries.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">20</span>
+<span>Why exclude 375 calibration minutes from testing?</span>
+</summary>
+<p>Those minutes define the personal reference. Later minutes simulate what the installed app will actually predict.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">21</span>
+<span>What if a person never scrolls during calibration?</span>
+</summary>
+<p>The standard-deviation divisor for a constant feature becomes 1. The scaled value is then its difference from the baseline mean.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">22</span>
+<span>How is the primary high-load label assigned?</span>
+</summary>
+<p>A block is high only if its effort exceeds that person’s median block effort. Ties become low.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Model training</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">23</span>
+<span>Which model is the condition baseline?</span>
+</summary>
+<p>DummyClassifier with most_frequent, fitted to the most common class in the training data.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">24</span>
+<span>Which four learned algorithms were tried?</span>
+</summary>
+<p>Logistic regression, random forest, LightGBM and an SVM with an RBF kernel.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">25</span>
+<span>What is the outer LOSO fold?</span>
+</summary>
+<p>All eligible minutes of one participant are tested together after training on the other 24.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">26</span>
+<span>What is the inner fold for?</span>
+</summary>
+<p>To choose settings from training people without using the held-out person’s test results.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">27</span>
+<span>Why use balanced class weights?</span>
+</summary>
+<p>They give less common training classes greater influence on the fitting objective.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">28</span>
+<span>Why did the condition forest win?</span>
+</summary>
+<p>It had the highest mean LOSO macro-F1 among the learned condition candidates, approximately 0.398.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">29</span>
+<span>What settings did the exported forest use?</span>
+</summary>
+<p>200 trees, a minimum of five samples per leaf, balanced class weights and seed 42.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">30</span>
+<span>Why use logistic regression for load?</span>
+</summary>
+<p>It achieved the highest mean LOSO macro-F1 (0.472) on the prespecified per-person label. Its exported C is 0.1.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">31</span>
+<span>Why store an ordered feature specification?</span>
+</summary>
+<p>The app needs the same input names and column order that were used when the pipelines were fitted.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Testing and evaluation</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">32</span>
+<span>How does precision differ from recall?</span>
+</summary>
+<p>Precision asks how many predicted positives were right. Recall asks how many true positives were found.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">33</span>
+<span>Why choose macro-F1 for selection?</span>
+</summary>
+<p>It combines precision and recall for each class and gives each class equal weight in a fold.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">34</span>
+<span>What are the two selected models’ LOSO accuracies?</span>
+</summary>
+<p>Mean accuracy is 0.422 for condition and 0.537 for load. The respective majority baselines are 0.421 and 0.665.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">35</span>
+<span>Why does random 10-fold look better?</span>
+</summary>
+<p>Minutes from the same person and neighbouring windows can appear on both sides. The forest’s condition macro-F1 rises to 0.820.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">36</span>
+<span>How do you read the high-load matrix row?</span>
+</summary>
+<p>Of truly high-load minutes, about 46% were called high and 54% low, across the pooled LOSO test predictions.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">37</span>
+<span>Why can’t exact precision be read from the saved plots?</span>
+</summary>
+<p>They give rounded proportions within true-class rows. Precision needs correct predictions divided by predicted-class totals. The exact counts were not exported.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">38</span>
+<span>What did the one-minute ablation find?</span>
+</summary>
+<p>The condition forest reached 0.340 macro-F1 using only that minute’s ten features. The full input reached 0.398.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">39</span>
+<span>What does a SHAP ranking tell you?</span>
+</summary>
+<p>Which inputs contributed most to outputs on the explained sample. Five-minute mean clicks ranked first for both pipelines.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>App construction</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">40</span>
+<span>What is the normal program entry point?</span>
+</summary>
+<p>python -m agent.main starts consent, loads the models, wires up the local service and launches the platform menu.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">41</span>
+<span>Why share features.py across research and runtime?</span>
+</summary>
+<p>It keeps calculations, trailing windows and scaling consistent when moving from the notebook to the app.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">42</span>
+<span>Where does the dashboard get its data?</span>
+</summary>
+<p>React calls the agent’s local FastAPI service, which reads SQLite and current in-memory state.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">43</span>
+<span>Why is a separate alert worker used?</span>
+</summary>
+<p>A slow or unanswered dialog must not delay the minute loop. The worker also limits display to one alert flow at a time.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">44</span>
+<span>How does the server recognise a paired client?</span>
+</summary>
+<p>Every API request carries X-Commit-Token. The agent embeds it in the local dashboard page, and the user copies it into the extension.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">45</span>
+<span>Where is an external provider key saved?</span>
+</summary>
+<p>The operating system credential store, accessed through keyring. Settings reports whether a key exists.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Features in use</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">46</span>
+<span>When is a live minute passive?</span>
+</summary>
+<p>After the idle check, under 20 active seconds in a Learning or Entertainment app gives Passive.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">47</span>
+<span>How does condition smoothing break a tie?</span>
+</summary>
+<p>Of the tied labels in the recent prediction window, it picks the one observed most recently.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">48</span>
+<span>What makes default DND eligible?</span>
+</summary>
+<p>At least eight pressured or interrupted minutes among the last 15 active predictions, subject to suppression and cooldown.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">49</span>
+<span>What makes a break eligible?</span>
+</summary>
+<p>At least 12 of the last 20 active predictions have scores strictly above 70 and the break wait has expired.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">50</span>
+<span>How does it choose when both alerts qualify?</span>
+</summary>
+<p>DND wins if interruptions are at least as frequent as time pressure or Communication occupies at least 30% of the recent 15 active minutes. Otherwise it chooses a break.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">51</span>
+<span>What is different about DND on Windows?</span>
+</summary>
+<p>Commit opens notification settings and reminds the user when the timer ends. The user operates the OS switch.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">52</span>
+<span>Does clicking thumbs down retrain the load model?</span>
+</summary>
+<p>No. Thumbs update the alert history and helpfulness summaries. Personal load calibration uses 1–5 check-in ratings.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">53</span>
+<span>What does the app do with an ordinary page title?</span>
+</summary>
+<p>The extension sends it to the local agent for classification. A model request uses a shortened redacted title. Persistent title-cache entries contain a hash and a category.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">54</span>
+<span>Why do browser minutes appear differently in category totals and top apps?</span>
+</summary>
+<p>The app list can show browser time. Category totals use website rows for those minutes, avoiding a second count for the browser.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">55</span>
+<span>What does changing a domain category do?</span>
+</summary>
+<p>It writes a user rule and updates existing time rows for that exact domain. Future domain lookup can also match a parent rule.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">56</span>
+<span>How is the weekly average load calculated?</span>
+</summary>
+<p>Average the available per-day load averages over the selected seven days. Days without scores are omitted.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Setup and operation</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">57</span>
+<span>Must the raw dataset be present to start Commit?</span>
+</summary>
+<p>The shipped pipelines and features.json are enough for inference. The original workbooks are needed for a fresh research run.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">58</span>
+<span>Which command builds the dashboard?</span>
+</summary>
+<p>Run npm run build in dashboard/ after installing its locked dependencies. It creates dashboard/dist/.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">59</span>
+<span>How do you pair Chrome?</span>
+</summary>
+<p>Load extension/ unpacked, copy the pairing token from Commit Settings, paste it in the popup and save the matching port.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">60</span>
+<span>What happens if the optional language model is offline?</span>
+</summary>
+<p>The categoriser can still use domain rules and cached answers. An uncached failed model request falls back to Browsing.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">61</span>
+<span>What is the usual address for the dashboard?</span>
+</summary>
+<p>http://127.0.0.1:8765/ on the machine running the agent.</p>
+</details>
+</div>
+<div class="qgroup">
+<h3>Limitations and future scope</h3>
+<details class="qa" open>
+<summary>
+<span class="qnum">62</span>
+<span>Why can predicting neutral be misleading?</span>
+</summary>
+<p>Neutral was always the first working block, so time since the start of the session can become mixed up with condition.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">63</span>
+<span>Why is the load result limited?</span>
+</summary>
+<p>The labels come from block-level ratings and the best generic model has just 0.520 mean balanced accuracy for held-out people.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">64</span>
+<span>What does Notebook 4 do in this checkout?</span>
+</summary>
+<p>Its saved run reports no study CSVs, so its cross-dataset and personal-model comparisons are skipped.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">65</span>
+<span>Why hold out the last developer session?</span>
+</summary>
+<p>It checks whether a model trained on earlier sessions can predict later work without using future ratings for training thresholds.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">66</span>
+<span>Which proposed features are still roadmap items?</span>
+</summary>
+<p>Deadline reminders, task scheduling, calendar import and Firefox or Safari extensions.</p>
+</details>
+<details class="qa" open>
+<summary>
+<span class="qnum">67</span>
+<span>Do the tests establish that breaks improve productivity?</span>
+</summary>
+<p>No. The automated tests check behaviour. A completed independent user study would be needed to measure benefits.</p>
+</details>
+</div>
+</section>
+<footer><span>Commit · Project guide</span><a href="#top">Back to contents ↑</a></footer>
+</main></div>
+<script>
+(() => {
+  const answers = Array.from(document.querySelectorAll(".qa"));
+  document.querySelector(".qcontrols").hidden = false;
+  document.querySelector("#hide-answers").addEventListener("click", () => answers.forEach(item => { item.open = false; }));
+  document.querySelector("#show-answers").addEventListener("click", () => answers.forEach(item => { item.open = true; }));
+  const contents = document.querySelector("#contents");
+  const mobile = window.matchMedia("(max-width: 730px)");
+  const syncMenu = () => { contents.open = !mobile.matches; };
+  syncMenu();
+  mobile.addEventListener("change", syncMenu);
+  const links = Array.from(contents.querySelectorAll("a"));
+  links.forEach(link => link.addEventListener("click", () => { if (mobile.matches) contents.open = false; }));
+  const chapters = Array.from(document.querySelectorAll("main > section"));
+  let scheduled = false;
+  const markChapter = () => {
+    scheduled = false;
+    let current = chapters[0];
+    for (const chapter of chapters) {
+      if (chapter.getBoundingClientRect().top > innerHeight * 0.23) break;
+      current = chapter;
+    }
+    links.forEach(link => {
+      if (link.hash === "#" + current.id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    });
+  };
+  addEventListener("scroll", () => {
+    if (!scheduled) { scheduled = true; requestAnimationFrame(markChapter); }
+  }, { passive: true });
+  markChapter();
+  const printButton = document.querySelector("#print");
+  printButton.hidden = false;
+  printButton.addEventListener("click", () => window.print());
+  let closedForScreen = [];
+  addEventListener("beforeprint", () => {
+    closedForScreen = Array.from(document.querySelectorAll("main details:not([open])"));
+    closedForScreen.forEach(item => { item.open = true; });
+  });
+  addEventListener("afterprint", () => {
+    closedForScreen.forEach(item => { item.open = false; });
+    closedForScreen = [];
+  });
+})();
+</script>
+</body>
+</html>
