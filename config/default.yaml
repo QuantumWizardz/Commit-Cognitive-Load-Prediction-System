@@ -30,7 +30,12 @@ detection:
 load:                           # (added in Phase 1) load score, README 8.5
   condition_boost: 10           # points added to the load score under Interruptions or Time pressure
   checkin_window_minutes: 15    # active minutes before a check-in whose scores are compared with the rating
-  refit_days: 7                 # refit the personal calibration this often
+  refit_days: 1                 # minimum days between personal-model training attempts
+  personal_learning_enabled: true
+  personal_validation_fraction: 0.3   # last 30% of check-ins are chronological validation
+  personal_min_validation_checkins: 6
+  personal_regularization_c: 0.1
+  personal_min_improvement: 0.02 # balanced-accuracy gain over incumbent AND majority baseline
 
 dnd:
   sustained_minutes: 15         # pressure must last this long before asking

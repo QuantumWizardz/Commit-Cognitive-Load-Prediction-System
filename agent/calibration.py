@@ -12,6 +12,7 @@ Progress is saved in the database, so an app restart does not lose collected min
 from __future__ import annotations
 
 import pandas as pd
+import time
 
 from shared import features as F
 
@@ -65,3 +66,10 @@ class Calibration:
         """Forget the baseline and start collecting again (Settings → Re-run calibration)."""
         self.storage.delete_setting(BASELINE_KEY)
         self.storage.delete_setting(COLLECTED_KEY)
+        # Old normalised feature windows use a different baseline and cannot train
+        # a new personal model after recalibration.
+        from agent.personal_model import MODEL_KEY, STATUS_KEY, SINCE_KEY
+        self.storage.delete_setting(MODEL_KEY)
+        self.storage.delete_setting(STATUS_KEY)
+        self.storage.delete_setting('load_personal_calibration')
+        self.storage.set_setting(SINCE_KEY, time.time())

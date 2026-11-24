@@ -3,15 +3,15 @@ agent/load_scorer.py — the 0–100 cognitive load score (README module M1.6).
 
 Every active minute:
   1. base score = load_model.pkl probability of "high" load (0–1);
-  2. if the user has a personal calibration, it maps that probability to how THIS user rates
-     their load; otherwise score = probability × 100;
+  2. a validated personal model learns activity features plus the generic probability;
+     otherwise use the existing calibration or generic score;
   3. add a small configurable boost (load.condition_boost) under Interruptions or Time pressure;
   4. clip to 0–100.
 
-Personal calibration: once there are at least 20 check-in ratings
-(checkins.min_ratings_for_personal_model), we fit a logistic regression from the model's
-probability (averaged over the active minutes before each check-in) to "was this rating above
-the user's own median rating?". It is refitted every 7 days (load.refit_days).
+Personal training uses at least 20 matched check-ins, earlier windows for fitting and
+fresh later windows for validation. Promotion requires better balanced accuracy and
+Brier loss than both the incumbent and a training-prevalence baseline. Failed
+candidates leave the current model intact. Attempts are throttled by load.refit_days.
 
 Why: in Phase 0 the generic load model was close to chance on new people, so personal
 calibration from the user's own ratings is what makes this score meaningful.
@@ -23,16 +23,18 @@ import logging
 import math
 import statistics
 import time
+import hashlib
+import json
 
 import joblib
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
+from agent.personal_model import MODEL_KEY, STATUS_KEY, SINCE_KEY, predict_personal, train_candidate
 
 log = logging.getLogger(__name__)
 
 CALIBRATION_KEY = "load_personal_calibration"
-ATTEMPT_KEY = "load_calibration_attempt_checkins"   # number of check-ins at the last fit attempt
 HIGH_LOAD_CLASS = "high"
 PRESSURE_CONDITIONS = ("interruptions", "time_pressure")
 SECONDS_PER_DAY = 24 * 60 * 60
@@ -94,16 +96,51 @@ class LoadScorer:
         Out: the load score (rounded to 1 decimal).
         """
         probability = self.high_probability(model_input)[0]
-        calibration = self.storage.get_setting(CALIBRATION_KEY)
-        if calibration is not None:
-            score = apply_personal_calibration(probability, calibration)
-        else:
-            score = probability * MAX_SCORE
+        score = self.fallback_probability(np.array([probability]))[0] * MAX_SCORE
+        personal = self.storage.get_setting(MODEL_KEY)
+        if personal is not None and self.config.get('load.personal_learning_enabled'):
+            try:
+                vector = np.column_stack((model_input[self.feature_names].to_numpy(), [probability]))
+                score = float(predict_personal(personal, vector, self.feature_names)[0]) * MAX_SCORE
+            except (KeyError, TypeError, ValueError):
+                log.exception('Invalid personal model; using generic/legacy score')
         if smoothed_condition in PRESSURE_CONDITIONS:
             score += self.config.get("load.condition_boost")
         return round(min(max(score, 0.0), MAX_SCORE), 1)
 
     # ------------------------------------------------------------ personal calibration
+
+    def fallback_probability(self, probabilities) -> np.ndarray:
+        """The pre-existing generic/legacy calibration used for promotion comparison."""
+        calibration = self.storage.get_setting(CALIBRATION_KEY)
+        if calibration is None:
+            return np.asarray(probabilities)
+        return np.array([apply_personal_calibration(float(p), calibration) / MAX_SCORE for p in probabilities])
+
+    def training_events(self, now: float) -> list[dict]:
+        """One labelled feature-window per real check-in, never one label per minute."""
+        since = max(self.storage.get_setting(SINCE_KEY, 0),
+                    now - self.config.get('data.retention_days') * SECONDS_PER_DAY)
+        window = self.config.get('load.checkin_window_minutes') * SECONDS_PER_MINUTE
+        events = []
+        for ts, rating in self.storage.all_checkins():
+            if ts < since or ts > now or not isinstance(rating, int) or not 1 <= rating <= 5:
+                continue
+            minutes = self.storage.active_minutes_between(max(since, ts - window), ts)
+            valid = []
+            for minute in minutes:
+                try:
+                    vector = np.array([minute['features'][name] for name in self.feature_names], dtype=float)
+                    if np.isfinite(vector).all():
+                        valid.append(vector)
+                except (KeyError, TypeError, ValueError):
+                    continue
+            if not valid:
+                continue
+            frame = pd.DataFrame(valid, columns=self.feature_names)
+            vector = np.r_[frame.mean().to_numpy(), np.mean(self.high_probability(frame))]
+            events.append(dict(ts=ts, window_start=max(since, ts-window), rating=rating, vector=vector.tolist()))
+        return events
 
     def checkin_pairs(self) -> list[tuple[float, int]]:
         """
@@ -123,37 +160,38 @@ class LoadScorer:
         return pairs
 
     def needs_refit(self, now: float) -> bool:
-        """
-        True if a (re)fit should be tried now:
-          * at least checkins.min_ratings_for_personal_model ratings exist, and
-          * a new rating arrived since the last attempt, and
-          * there is no calibration yet, or it is older than load.refit_days.
-        """
-        checkin_count = len(self.storage.all_checkins())
-        if checkin_count < self.config.get("checkins.min_ratings_for_personal_model"):
+        """Retry on new real feedback, with a configurable interval between fits."""
+        if not self.config.get('load.personal_learning_enabled'):
             return False
-        if checkin_count == self.storage.get_setting(ATTEMPT_KEY):
-            return False  # nothing new since the last try
-        calibration = self.storage.get_setting(CALIBRATION_KEY)
-        if calibration is None:
-            return True
-        return now - calibration["fitted_at"] >= self.config.get("load.refit_days") * SECONDS_PER_DAY
+        checkins = [(ts,rating) for ts,rating in self.storage.all_checkins() if ts <= now]
+        if not checkins:
+            return False
+        fingerprint = hashlib.sha256(json.dumps(checkins).encode()).hexdigest()
+        status = self.storage.get_setting(STATUS_KEY, {})
+        if fingerprint == status.get('checkin_fingerprint'):
+            return False
+        return now - status.get('attempted_at', 0) >= self.config.get('load.refit_days') * SECONDS_PER_DAY
 
     def maybe_refit(self, now: float | None = None) -> None:
-        """Refit the personal calibration when needed. Errors are logged, never raised."""
+        """Train and validate personal candidates; rejected candidates never replace scoring."""
         now = time.time() if now is None else now
         try:
             if not self.needs_refit(now):
                 return
-            # Remember how many ratings this attempt used, so a failed fit is not retried every minute.
-            self.storage.set_setting(ATTEMPT_KEY, len(self.storage.all_checkins()))
-            pairs = self.checkin_pairs()
-            fitted = fit_personal_calibration(pairs) if len(pairs) >= 2 else None
-            if fitted is None:
-                log.info("Personal load calibration: ratings do not vary enough yet.")
-                return
-            fitted.update({"fitted_at": now, "ratings_used": len(pairs)})
-            self.storage.set_setting(CALIBRATION_KEY, fitted)
-            log.info("Personal load calibration fitted on %d check-ins.", len(pairs))
+            checkins = [(ts,rating) for ts,rating in self.storage.all_checkins() if ts <= now]
+            previous_status = self.storage.get_setting(STATUS_KEY, {})
+            personal = self.storage.get_setting(MODEL_KEY)
+            if personal and personal.get('feature_names') != self.feature_names:
+                personal = None
+            candidate, status = train_candidate(self.training_events(now), self.feature_names,
+                                                self.config, personal, previous_status, self.fallback_probability)
+            status.update(attempted_at=now, checkin_fingerprint=hashlib.sha256(json.dumps(checkins).encode()).hexdigest())
+            # Preserve the fresh-validation watermark even while waiting for more labels.
+            status.setdefault('evaluated_until', previous_status.get('evaluated_until', 0))
+            if candidate is not None:
+                candidate.update(fitted_at=now, validation=status)
+                self.storage.set_setting(MODEL_KEY, candidate)
+            self.storage.set_setting(STATUS_KEY, status)
+            log.info('Personal load learning: %s (%d matched check-ins)', status['state'], status['matched_checkins'])
         except Exception:
             log.exception("Personal load calibration failed; keeping the previous one.")

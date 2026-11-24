@@ -40,6 +40,7 @@ The models in `shared/models/` must exist (run the Phase 0 notebooks first).
 | `calibration.py` | Personal baseline from the first 15 active minutes |
 | `detector.py` | Condition model + 5-minute smoothing |
 | `load_scorer.py` | 0–100 load score + personal calibration from check-ins |
+| `personal_model.py` | Personal load-model training, chronological validation and promotion |
 | `decisions.py` | Pure rules: when to suggest DND or a break |
 | `actions.py` | DND via Shortcuts, alert dialogs, break timer |
 | `feedback.py` | 👍/👎 after alerts, 1–5 check-ins |
@@ -55,6 +56,42 @@ The models in `shared/models/` must exist (run the Phase 0 notebooks first).
 - Database: `~/Library/Application Support/Commit/commit.db` (Windows: `%LOCALAPPDATA%\Commit\Commit\commit.db`)
 - Debug log (counts and errors only, never typed text): `~/Library/Logs/Commit/commit.log`
   (Windows: `%LOCALAPPDATA%\Commit\Commit\Logs\commit.log`)
+
+## Automatic personal learning
+
+The load predictor now learns from this user's real 1–5 check-ins and the
+normalised activity features in the preceding 15 minutes. One check-in is one
+training example. Condition predictions and alert thumbs-up/down are not load
+labels, and the condition model remains the exported SWELL model.
+
+With `load.personal_learning_enabled: true` (default), the existing minute loop
+automatically attempts training when new check-ins arrive, at most once per day.
+At least 20 matched check-ins are required. The earliest 70% fit a regularised
+logistic model and a training-only scaler; later windows validate it, with at
+least six fresh check-ins and at least two examples per class in both portions.
+Overlapping windows at the split are excluded. With few labels, one class, or
+insufficient fresh validation, the predictor keeps collecting data.
+
+High load means above the training ratings' median. The threshold is retained
+across promoted versions to preserve label meaning. A candidate replaces the
+current predictor only if validation balanced accuracy improves by at least two
+percentage points and Brier loss improves, against both the current predictor
+and a training-prevalence baseline. These checks reduce regressions; they do not
+guarantee better future performance. Validation rows are not used to fit the
+promoted model. Subsequent attempts use newer validation feedback.
+
+Personal coefficients, scaler, threshold and validation diagnostics persist as
+JSON settings (`load_personal_model_v1`, `load_personal_training_status`) in this
+user's local database. Generic shared model files are never overwritten. The
+scorer uses a validated personal model automatically after promotion, including
+after app restarts; otherwise it uses the generic model or pre-existing legacy
+calibration. The existing condition boost still applies afterwards.
+
+Set `load.personal_learning_enabled` to false to use the generic/legacy predictor
+and stop personal fitting. **Re-run calibration** resets the personal model and
+excludes older feature windows, whose normalisation used the old baseline.
+Training uses records within the configured retention period. No training data
+is uploaded or mixed between users. Restart the agent to load these code changes.
 
 ## Phase 2 additions
 `main.py` also starts the local server (`server/`) for the Chrome extension. Menu bar:
