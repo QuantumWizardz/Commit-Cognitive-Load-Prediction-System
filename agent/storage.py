@@ -190,6 +190,10 @@ class Storage:
             (domain, category),
         )
 
+    def remove_domain_rule(self, domain: str) -> None:
+        """Forget a user correction: the domain goes back to the built-in rule or its page titles."""
+        self.execute("DELETE FROM domain_rules WHERE domain = ?", (domain,))
+
     def set_app_category(self, app_name: str, category: str) -> None:
         """Re-label all saved time of one app (the user changed its category on the dashboard)."""
         self.execute("UPDATE app_time SET category = ? WHERE app_name = ?", (category, app_name))

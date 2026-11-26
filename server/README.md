@@ -21,7 +21,8 @@ The server runs **inside the agent process** (`python -m agent.main` starts it) 
 | GET | `/api/week?start=YYYY-MM-DD` | weekly report data (default: last 7 days) |
 | GET | `/api/report/pdf?start=YYYY-MM-DD` | weekly report PDF |
 | GET | `/api/activity?start=YYYY-MM-DD` | categories, top apps, top websites (with category), active time per day |
-| PUT | `/api/domain-rules` | `{domain, category}`: the user's correction becomes a rule |
+| PUT | `/api/domain-rules` | `{domain, category}`: the user's correction becomes a rule (refused for title-decided sites such as youtube.com) |
+| DELETE | `/api/domain-rules` | `{domain}`: remove the correction ("Automatic" in the dashboard) |
 | GET | `/api/alerts` | alert history |
 | POST | `/api/alerts/{id}/feedback` | `{feedback: "up" \| "down"}` |
 | GET / PUT | `/api/settings` | read / change settings (every value is validated; the API key goes to the keychain and is never returned) |

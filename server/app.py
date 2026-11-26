@@ -12,7 +12,8 @@ Dashboard routes (Phase 3)
   GET    /api/today               Home screen: daily stat cards, yesterday and today's timeline, recent alerts
   GET    /api/week?start=…        weekly report data          GET /api/report/pdf?start=…  PDF
   GET    /api/activity?start=…    categories, apps, domains, day-by-day
-  PUT    /api/domain-rules        {domain, category} user correction → rule for the future
+  PUT    /api/domain-rules        {domain, category} user correction → rule for the future (not for youtube.com etc.)
+  DELETE /api/domain-rules        {domain} forget the correction ("Automatic")
   GET    /api/app-categories      every app seen or configured, with its category
   PUT    /api/app-rules           {app, category} set an app's category (also re-labels its past time)
   DELETE /api/app-rules           {app} back to the default category
@@ -57,7 +58,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from server import report
-from server.categoriser import COMMIT, SPECIAL_CATEGORIES, HeartbeatProcessor, TitleCategoriser, normalise_domain
+from server.categoriser import COMMIT, SPECIAL_CATEGORIES, HeartbeatProcessor, TitleCategoriser, is_ambiguous, normalise_domain
 
 log = logging.getLogger(__name__)
 
@@ -217,6 +218,18 @@ def parse_start(start: str | None) -> date:
         return date.fromisoformat(start)
     except ValueError:
         raise HTTPException(status_code=400, detail="start must look like 2026-11-23")
+
+
+def domain_picker_info(context: ServerContext) -> dict:
+    """
+    What the dashboard's website category pickers need:
+      title_decided_domains  sites decided page by page from the title (youtube.com …, subdomains too): no picker
+      domain_rules           sites with a saved user correction: their picker offers "Automatic" to remove it
+    """
+    return {
+        "title_decided_domains": context.config.get("categoriser.ambiguous_domains"),
+        "domain_rules": sorted(context.storage.domain_rules()),
+    }
 
 
 def bad_request(message: str) -> HTTPException:
@@ -439,7 +452,8 @@ def add_report_routes(app: FastAPI, context: ServerContext, protected: list) -> 
     @app.get("/api/week", dependencies=protected)
     def week(start: str | None = Query(default=None)) -> dict:
         return {**report.build_week_report(storage, config, parse_start(start)),
-                "categories_available": config.get("categoriser.categories")}
+                "categories_available": config.get("categoriser.categories"),
+                **domain_picker_info(context)}
 
     @app.get("/api/report/pdf", dependencies=protected)
     def week_pdf(start: str | None = Query(default=None)) -> Response:
@@ -463,6 +477,7 @@ def add_report_routes(app: FastAPI, context: ServerContext, protected: list) -> 
             "daily": report.minutes_summary(storage, begin, end, days)["daily"],
             **summary,
             "categories_available": config.get("categoriser.categories"),
+            **domain_picker_info(context),
         }
 
     @app.put("/api/domain-rules", dependencies=protected)
@@ -471,9 +486,19 @@ def add_report_routes(app: FastAPI, context: ServerContext, protected: list) -> 
         if rule.category not in allowed:
             raise bad_request(f"category must be one of {allowed}")
         domain = clean_domain(rule.domain)
+        if is_ambiguous(domain, config.get("categoriser.ambiguous_domains")):
+            # One rule would override every page title on this site, so it is not allowed.
+            raise bad_request(f"{domain} is categorised page by page from each title, so it cannot have one category.")
         storage.set_domain_rule(domain, rule.category)
         storage.set_domain_category(domain, rule.category)   # past time moves too, like apps
         return {"domain": domain, "category": rule.category}
+
+    @app.delete("/api/domain-rules", dependencies=protected)
+    def remove_domain_rule(body: DomainBody) -> dict:
+        """Back to "Automatic": the built-in rule or the page titles decide from now on (past time stays)."""
+        domain = clean_domain(body.domain)
+        storage.remove_domain_rule(domain)
+        return {"domain": domain, "removed": True}
 
     @app.get("/api/app-categories", dependencies=protected)
     def app_categories() -> dict:

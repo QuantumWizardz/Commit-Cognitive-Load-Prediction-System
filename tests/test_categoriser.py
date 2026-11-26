@@ -103,6 +103,17 @@ def test_ambiguous_domain_uses_title(storage, config):
     assert len(model.requests) == 1
 
 
+def test_saved_rule_on_ambiguous_domain_is_ignored(storage, config):
+    # A "youtube.com → Other" rule saved from the dashboard must not override the video titles.
+    consent(storage)
+    storage.set_domain_rule("youtube.com", "Other")
+    model = FakeModel("Learning")
+    categoriser = make(storage, config, model)
+    assert categoriser.categorise_with_source("youtube.com", "Contract Law Lecture 5") == ("Learning", "local model")
+    assert categoriser.categorise_with_source("m.youtube.com", "Linear algebra, lecture 2") == ("Learning", "local model")
+    assert len(model.requests) == 2
+
+
 def test_off_and_rules_modes_never_call_model(storage, config):
     consent(storage)
     for mode in ("off", "rules"):

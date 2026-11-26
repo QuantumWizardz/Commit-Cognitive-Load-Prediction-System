@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
 import { formatMinutes } from "../format.js";
+import WebsiteCategoryPicker from "./WebsiteCategoryPicker.jsx";
 
 const UNNAMED_LABELS = {
   Private: "Private websites (no names kept)",
@@ -11,19 +12,22 @@ const UNNAMED_LABELS = {
 };
 
 /** One app or website with a category picker. Unnamed (private) time has no picker. */
-function ItemRow({ item, category, categories, onChanged }) {
+function ItemRow({ item, category, categories, titleDecided, domainRules, onChanged }) {
   const [message, setMessage] = useState("");
 
-  async function change(event) {
-    const chosen = event.target.value;
+  async function changeApp(event) {
     try {
-      if (item.kind === "app") await api("PUT", "/api/app-rules", { app: item.name, category: chosen });
-      else await api("PUT", "/api/domain-rules", { domain: item.name, category: chosen });
+      await api("PUT", "/api/app-rules", { app: item.name, category: event.target.value });
       setMessage("");
       onChanged();
     } catch (problem) {
       setMessage(problem.message);
     }
+  }
+
+  function websiteSaved(automatic) {
+    setMessage(automatic ? "Rule removed — automatic from now on." : "");
+    onChanged();
   }
 
   if (item.kind === "unnamed") {
@@ -41,10 +45,16 @@ function ItemRow({ item, category, categories, onChanged }) {
       <td>{item.name}</td>
       <td>{formatMinutes(item.minutes)}</td>
       <td>
-        <select value={category} onChange={change} aria-label={`Category for ${item.name}`}>
-          {categories.includes(category) ? null : <option>{category}</option>}
-          {categories.map((name) => <option key={name}>{name}</option>)}
-        </select>
+        {item.kind === "app" ? (
+          <select value={category} onChange={changeApp} aria-label={`Category for ${item.name}`}>
+            {categories.includes(category) ? null : <option>{category}</option>}
+            {categories.map((name) => <option key={name}>{name}</option>)}
+          </select>
+        ) : (
+          <WebsiteCategoryPicker domain={item.name} category={category} categories={categories}
+                                 titleDecided={titleDecided} domainRules={domainRules}
+                                 onSaved={websiteSaved} onError={setMessage} />
+        )}
         {message && <div className="label">{message}</div>}
       </td>
     </tr>
@@ -53,9 +63,10 @@ function ItemRow({ item, category, categories, onChanged }) {
 
 /**
  * In:  items [{ name, minutes }] (one per category), itemsByCategory { category: [{ kind, name, minutes }] },
- *      categories the user can pick, and onChanged (reload the page data after a change).
+ *      categories the user can pick, titleDecided / domainRules (website pickers, see
+ *      WebsiteCategoryPicker.jsx), and onChanged (reload the page data after a change).
  */
-export default function CategoryBreakdown({ items, itemsByCategory = {}, categories = [], onChanged }) {
+export default function CategoryBreakdown({ items, itemsByCategory = {}, categories = [], titleDecided = [], domainRules = [], onChanged }) {
   const [open, setOpen] = useState(null);
   if (!items || items.length === 0) return <p className="empty">No data yet.</p>;
   const largest = Math.max(...items.map((item) => item.minutes), 1);
@@ -87,7 +98,8 @@ export default function CategoryBreakdown({ items, itemsByCategory = {}, categor
                   <tbody>
                     {parts.map((part) => (
                       <ItemRow key={`${part.kind}:${part.name}`} item={part} category={item.name}
-                               categories={categories} onChanged={onChanged} />
+                               categories={categories} titleDecided={titleDecided}
+                               domainRules={domainRules} onChanged={onChanged} />
                     ))}
                   </tbody>
                 </table>

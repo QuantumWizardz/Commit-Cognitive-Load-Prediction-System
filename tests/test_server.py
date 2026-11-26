@@ -164,6 +164,27 @@ def test_domain_rule(client, storage):
     assert client.put("/api/domain-rules", json={"domain": "example.com", "category": "Nonsense"}).status_code == 400
 
 
+def test_domain_rule_refused_for_title_decided_sites(client, storage):
+    # youtube.com is decided by each page's title: a single rule would hide every title.
+    for domain in ("youtube.com", "m.youtube.com"):
+        response = client.put("/api/domain-rules", json={"domain": domain, "category": "Other"})
+        assert response.status_code == 400
+        assert "title" in response.json()["detail"]
+    assert storage.domain_rules() == {}
+    activity = client.get("/api/activity").json()
+    assert "youtube.com" in activity["title_decided_domains"]
+    assert "youtube.com" in client.get("/api/week").json()["title_decided_domains"]
+
+
+def test_remove_domain_rule(client, storage):
+    client.put("/api/domain-rules", json={"domain": "example.com", "category": "Work"})
+    assert client.get("/api/activity").json()["domain_rules"] == ["example.com"]
+    response = client.request("DELETE", "/api/domain-rules", json={"domain": "example.com"})
+    assert response.status_code == 200
+    assert storage.domain_rules() == {}
+    assert client.get("/api/activity").json()["domain_rules"] == []
+
+
 def test_alerts_and_feedback(client, storage):
     alert = storage.add_alert(100, "dnd", "reason")
     assert client.get("/api/alerts").json()["alerts"][0]["id"] == alert

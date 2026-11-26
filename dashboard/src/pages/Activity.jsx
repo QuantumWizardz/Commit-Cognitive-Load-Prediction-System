@@ -6,21 +6,17 @@ import { api } from "../api.js";
 import { BarList, DayColumns } from "../components/Charts.jsx";
 import CategoryBreakdown from "../components/CategoryBreakdown.jsx";
 import { useLoad } from "../components/useLoad.js";
+import WebsiteCategoryPicker from "../components/WebsiteCategoryPicker.jsx";
 import WeekNav from "../components/WeekNav.jsx";
 import { formatMinutes, lastSevenDaysStart } from "../format.js";
 
 /** One website row with a category picker. */
-function DomainRow({ domain, categories, onChanged }) {
+function DomainRow({ domain, categories, titleDecided, domainRules, onChanged }) {
   const [message, setMessage] = useState("");
 
-  async function change(event) {
-    try {
-      await api("PUT", "/api/domain-rules", { domain: domain.name, category: event.target.value });
-      setMessage("Saved — past and future time.");
-      onChanged();
-    } catch (problem) {
-      setMessage(problem.message);
-    }
+  function saved(automatic) {
+    setMessage(automatic ? "Rule removed — automatic from now on." : "Saved — past and future time.");
+    onChanged();
   }
 
   return (
@@ -28,9 +24,9 @@ function DomainRow({ domain, categories, onChanged }) {
       <td>{domain.name}</td>
       <td>{formatMinutes(domain.minutes)}</td>
       <td>
-        <select value={domain.category} onChange={change} aria-label={`Category for ${domain.name}`}>
-          {categories.map((category) => <option key={category}>{category}</option>)}
-        </select>
+        <WebsiteCategoryPicker domain={domain.name} category={domain.category} categories={categories}
+                               titleDecided={titleDecided} domainRules={domainRules}
+                               onSaved={saved} onError={setMessage} />
         {message && <div className="label">{message}</div>}
       </td>
     </tr>
@@ -81,7 +77,8 @@ export default function Activity() {
         <div className="card">
           <h2>Time by category</h2>
           <CategoryBreakdown items={data.categories} itemsByCategory={data.category_items}
-                             categories={data.categories_available} onChanged={reload} />
+                             categories={data.categories_available} titleDecided={data.title_decided_domains}
+                             domainRules={data.domain_rules} onChanged={reload} />
           <p className="label" style={{ marginTop: 10 }}>Click a category to see and change what is in it.</p>
         </div>
         <div className="card">
@@ -119,7 +116,8 @@ export default function Activity() {
                 <thead><tr><th>Website</th><th>Time</th><th>Category (change to correct it)</th></tr></thead>
                 <tbody>
                   {data.top_domains.map((domain) => (
-                    <DomainRow key={domain.name} domain={domain} categories={data.categories_available} onChanged={reload} />
+                    <DomainRow key={domain.name} domain={domain} categories={data.categories_available}
+                               titleDecided={data.title_decided_domains} domainRules={data.domain_rules} onChanged={reload} />
                   ))}
                 </tbody>
               </table>

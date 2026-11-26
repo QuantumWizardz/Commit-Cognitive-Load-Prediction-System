@@ -110,7 +110,8 @@ export default function WeeklyReport() {
         <div className="card">
           <h2>Time by category</h2>
           <CategoryBreakdown items={data.categories} itemsByCategory={data.category_items}
-                             categories={data.categories_available} onChanged={reload} />
+                             categories={data.categories_available} titleDecided={data.title_decided_domains}
+                             domainRules={data.domain_rules} onChanged={reload} />
           <p className="label" style={{ marginTop: 10 }}>Click a category to see and change what is in it.</p>
         </div>
         <div className="card">

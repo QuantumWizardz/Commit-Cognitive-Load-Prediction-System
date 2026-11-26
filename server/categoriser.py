@@ -3,7 +3,7 @@ server/categoriser.py — turns (domain, title) into a category (README module M
 
 Steps for each website heartbeat:
   1. Domain rules: the user's corrections, then the built-in table (config categoriser.domain_categories).
-     Ambiguous domains (e.g. youtube.com) skip the built-in table: their TITLE decides.
+     Ambiguous domains (e.g. youtube.com) skip both: their TITLE always decides.
   2. Mode check: Off → "Browsing" for everything; Rules only → "Browsing" when no rule matches.
   3. Cache: salted hash of domain + title → category (the title itself is never stored).
   4. Redaction: remove e-mails, links, long numbers; cut to 120 characters (server/redaction.py).
@@ -70,6 +70,11 @@ def parent_domains(domain: str) -> list[str]:
 def is_private(domain: str, private_domains: list[str]) -> bool:
     """True if the domain or any parent domain is on the "Don't track" list (bank.com covers online.bank.com)."""
     return any(candidate in private_domains for candidate in parent_domains(domain))
+
+
+def is_ambiguous(domain: str, ambiguous_domains: list[str]) -> bool:
+    """True if the domain or a parent is "ambiguous" (youtube.com covers m.youtube.com): its title decides."""
+    return any(candidate in ambiguous_domains for candidate in parent_domains(domain))
 
 
 def title_hash(salt: str, domain: str, title: str) -> str:
@@ -173,16 +178,19 @@ class TitleCategoriser:
         return mode
 
     def rule_category(self, domain: str) -> str | None:
-        """Step 1: the user's rule, else the built-in rule (not for ambiguous domains)."""
+        """
+        Step 1: the user's rule, else the built-in rule.
+        Ambiguous domains (e.g. youtube.com) never use a rule — not even a saved user rule — so
+        their TITLE always decides (a rule saved before this check existed is ignored).
+        """
+        if is_ambiguous(domain, self.config.get("categoriser.ambiguous_domains")):
+            return None
         user_rules = self.storage.domain_rules()
         built_in = self.config.get("categoriser.domain_categories")
-        ambiguous = self.config.get("categoriser.ambiguous_domains")
         for candidate in parent_domains(domain):
             if candidate in user_rules:
                 return user_rules[candidate]
         for candidate in parent_domains(domain):
-            if candidate in ambiguous:
-                return None
             if candidate in built_in:
                 return built_in[candidate]
         return None
