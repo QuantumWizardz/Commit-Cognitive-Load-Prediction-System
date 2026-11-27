@@ -1,0 +1,33 @@
+{
+  "data_status": "measured_live_exploratory",
+  "begin": "2026-11-25T00:00:00+05:30",
+  "end_exclusive": "2026-11-28T00:00:00+05:30",
+  "logged_minutes": 1391,
+  "active_minutes": 416,
+  "checkins": 6,
+  "matched_checkins": 6,
+  "unmatched_checkins": 0,
+  "rating_median": 2.5,
+  "condition_accuracy": null,
+  "combined_retrained_accuracy": null,
+  "alerts": 13,
+  "rated_alerts": 10,
+  "positive_alert_ratings": 8,
+  "alert_positive_feedback_rate": 0.8,
+  "accuracy": 0.6666666666666666,
+  "macro_f1": 0.625,
+  "macro_precision": 0.8,
+  "macro_recall": 0.6666666666666666,
+  "balanced_accuracy": 0.6666666666666666,
+  "majority_baseline_accuracy": 0.5,
+  "confusion_matrix": [
+    [
+      3,
+      0
+    ],
+    [
+      2,
+      1
+    ]
+  ]
+}
