@@ -1,0 +1,5 @@
+source,task,model,evaluation,accuracy,macro_f1,balanced_accuracy,majority_baseline_accuracy
+SWELL,Condition (3 classes),random_forest,"LOSO: 25 participants, fold means",0.42151165196099105,0.39766341342716194,0.4334622958589646,0.4213389951555358
+SWELL,Load (low/high),logistic_regression,"LOSO: 25 participants, fold means",0.5372147229163432,0.47229710293275884,0.5203419209305534,0.6648505901489287
+SWELL,Stress (binary),random_forest,"LOSO: 25 participants, fold means",0.6713918764255777,0.6230190679114983,0.6458844993932087,0.7179929612811691
+Live,Load (low/high),SWELL exported load model,Exploratory: 6 check-ins,0.6666666666666666,0.625,0.6666666666666666,0.5

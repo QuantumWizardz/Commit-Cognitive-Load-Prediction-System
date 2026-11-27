@@ -1,0 +1,48 @@
+{
+  "evaluations": [
+    {
+      "source": "SWELL",
+      "task": "Condition (3 classes)",
+      "model": "random_forest",
+      "evaluation": "LOSO: 25 participants, fold means",
+      "accuracy": 0.42151165196099105,
+      "macro_f1": 0.39766341342716194,
+      "balanced_accuracy": 0.4334622958589646,
+      "majority_baseline_accuracy": 0.4213389951555358
+    },
+    {
+      "source": "SWELL",
+      "task": "Load (low/high)",
+      "model": "logistic_regression",
+      "evaluation": "LOSO: 25 participants, fold means",
+      "accuracy": 0.5372147229163432,
+      "macro_f1": 0.47229710293275884,
+      "balanced_accuracy": 0.5203419209305534,
+      "majority_baseline_accuracy": 0.6648505901489287
+    },
+    {
+      "source": "SWELL",
+      "task": "Stress (binary)",
+      "model": "random_forest",
+      "evaluation": "LOSO: 25 participants, fold means",
+      "accuracy": 0.6713918764255777,
+      "macro_f1": 0.6230190679114983,
+      "balanced_accuracy": 0.6458844993932087,
+      "majority_baseline_accuracy": 0.7179929612811691
+    },
+    {
+      "source": "Live",
+      "task": "Load (low/high)",
+      "model": "SWELL exported load model",
+      "evaluation": "Exploratory: 6 check-ins",
+      "accuracy": 0.6666666666666666,
+      "macro_f1": 0.625,
+      "balanced_accuracy": 0.6666666666666666,
+      "majority_baseline_accuracy": 0.5
+    }
+  ],
+  "live_source": "/Users/matrix/Desktop/Sem 5/ML/Project/Commit/ml/reports/live/local-user/2026-11-27_1_78z4ke",
+  "pooled_accuracy": null,
+  "combined_retrained_accuracy": null,
+  "reason": "Different sampling units, targets and evaluation protocols; no combined supervised model was trained."
+}
